@@ -1,6 +1,11 @@
 package ru.xban.visuals;
 
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.Screens;
+import net.minecraft.client.gui.screen.GameMenuScreen;
+import net.minecraft.client.gui.screen.TitleScreen;
+import net.minecraft.client.gui.widget.ButtonWidget;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -79,6 +84,7 @@ public class XBanVisuals implements ClientModInitializer {
     private boolean openMenuNext = false;
 
     private boolean zooming = false;
+    private boolean prevRawKey = false;
     private int savedFov = 70;
 
     private float xhGap = 3f;
@@ -123,6 +129,15 @@ public class XBanVisuals implements ClientModInitializer {
             return ActionResult.PASS;
         });
 
+        // Кнопка «XBanVisuals» в меню паузы (Esc) и на главном экране — открывает меню без клавиш и команд
+        ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
+            if (screen instanceof GameMenuScreen || screen instanceof TitleScreen) {
+                Screens.getButtons(screen).add(
+                        ButtonWidget.builder(Text.literal("§dXBanVisuals"), b -> client.setScreen(new MenuScreen()))
+                                .dimensions(6, 6, 96, 20).build());
+            }
+        });
+
         ClientTickEvents.END_CLIENT_TICK.register(this::onTick);
 
         HudElementRegistry.attachElementAfter(
@@ -151,7 +166,7 @@ public class XBanVisuals implements ClientModInitializer {
         } else if (welcomeTicks == 0 && client.player != null) {
             welcomeTicks = -1;
             welcomedOnce = true;
-            Text msg = Text.literal("§d[XBanVisuals] §fзагружен. Меню: §bRight Ctrl §f(или команда §b/xbanvisuals§f), зум: §bZ§f. Клавиши меняются в Настройки → Управление.");
+            Text msg = Text.literal("§d[XBanVisuals] §fзагружен. Меню: §bRight Ctrl §f(или кнопка §bXBanVisuals§f в меню паузы Esc), зум: §bZ§f.");
             client.player.sendMessage(msg, false);
             client.player.sendMessage(Text.literal("§dXBanVisuals §fзагружен • меню: §bRight Ctrl"), true);
         }
@@ -161,6 +176,13 @@ public class XBanVisuals implements ClientModInitializer {
                 client.setScreen(new MenuScreen());
             }
         }
+
+        // Запасной способ: Right Ctrl напрямую, даже если клавиши нет в списке управления
+        boolean rawKey = GLFW.glfwGetKey(client.getWindow().getHandle(), GLFW.GLFW_KEY_RIGHT_CONTROL) == GLFW.GLFW_PRESS;
+        if (rawKey && !prevRawKey && client.currentScreen == null && client.player != null) {
+            client.setScreen(new MenuScreen());
+        }
+        prevRawKey = rawKey;
 
         ClientPlayerEntity player = client.player;
         if (player == null || client.world == null) return;

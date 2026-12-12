@@ -74,7 +74,8 @@ public class XBanVisuals implements ClientModInitializer {
     private int tickCount = 0;
 
     private boolean fullbrightApplied = false;
-    private boolean pendingWelcome = false;
+    private int welcomeTicks = -1;
+    private boolean welcomedOnce = false;
     private boolean openMenuNext = false;
 
     private boolean zooming = false;
@@ -86,7 +87,9 @@ public class XBanVisuals implements ClientModInitializer {
     public void onInitializeClient() {
         Config.load();
 
-        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> pendingWelcome = true);
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
+            if (!welcomedOnce) welcomeTicks = 120;
+        });
 
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
                 dispatcher.register(ClientCommandManager.literal("xbanvisuals").executes(ctx -> {
@@ -97,7 +100,7 @@ public class XBanVisuals implements ClientModInitializer {
         menuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.xbanvisuals.menu",
                 InputUtil.Type.KEYSYM,
-                GLFW.GLFW_KEY_RIGHT_SHIFT,
+                GLFW.GLFW_KEY_RIGHT_CONTROL,
                 CATEGORY));
 
         zoomKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
@@ -143,9 +146,14 @@ public class XBanVisuals implements ClientModInitializer {
             openMenuNext = false;
             client.setScreen(new MenuScreen());
         }
-        if (pendingWelcome && client.player != null) {
-            pendingWelcome = false;
-            client.player.sendMessage(Text.literal("§d[XBanVisuals] §fзагружен. Меню: §bRight Shift §f(или §b/xbanvisuals§f), зум: §bZ§f. Клавиши меняются в Настройки → Управление."), false);
+        if (welcomeTicks > 0) {
+            welcomeTicks--;
+        } else if (welcomeTicks == 0 && client.player != null) {
+            welcomeTicks = -1;
+            welcomedOnce = true;
+            Text msg = Text.literal("§d[XBanVisuals] §fзагружен. Меню: §bRight Ctrl §f(или команда §b/xbanvisuals§f), зум: §bZ§f. Клавиши меняются в Настройки → Управление.");
+            client.player.sendMessage(msg, false);
+            client.player.sendMessage(Text.literal("§dXBanVisuals §fзагружен • меню: §bRight Ctrl"), true);
         }
 
         while (menuKey.wasPressed()) {

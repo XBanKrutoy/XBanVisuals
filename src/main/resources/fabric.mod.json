@@ -3,7 +3,7 @@
   "id": "xbanvisuals",
   "version": "${version}",
   "name": "XBanVisuals",
-  "description": "HUD, эффекты и новогоднее меню. Меню: Right Shift. Зум: Z.",
+  "description": "HUD, эффекты и новогоднее меню. Меню: Right Ctrl. Зум: Z.",
   "authors": [
     "XBan"
   ],

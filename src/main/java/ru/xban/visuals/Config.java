@@ -12,15 +12,48 @@ import java.util.Map;
 public class Config {
     public static final Map<String, Boolean> MODULES = new LinkedHashMap<>();
 
-    public static final int[] ACCENTS = {0xFF6C7BFF, 0xFFB06CFF, 0xFF4CD98A, 0xFFFF6C8A, 0xFF4CCBFF, 0xFFFFB84C};
+    // фиолетовый (как логотип), ледяной, красный, зелёный, золотой, розовый
+    public static final int[] ACCENTS = {0xFF9B5CFF, 0xFF5CC8FF, 0xFFFF4D6A, 0xFF4CD98A, 0xFFFFC24C, 0xFFFF7ACC};
     public static int accentIndex = 0;
 
+    private static void def(String name, boolean on) {
+        MODULES.put(name, on);
+    }
+
     static {
-        for (String s : new String[]{"Watermark", "FPS & Ping", "Coordinates", "Direction", "Armor HUD",
-                "Potion HUD", "Keystrokes", "CPS Counter", "Combo Counter", "Reach Display", "Target HUD"}) {
-            MODULES.put(s, true);
-        }
-        MODULES.put("Fullbright", false);
+        // Инфо
+        def("Watermark", true);
+        def("FPS & Ping", true);
+        def("Coordinates", true);
+        def("Direction", true);
+        def("Keystrokes", true);
+        def("Snowfall", true);
+        // Бой
+        def("CPS Counter", true);
+        def("Combo Counter", true);
+        def("Reach Display", true);
+        def("Target HUD", true);
+        def("Damage Indicators", true);
+        def("Custom Crosshair", false);
+        // Экипировка
+        def("Armor HUD", true);
+        def("Potion HUD", true);
+        // Эффекты
+        def("Jump Circles", true);
+        def("Trails", false);
+        def("Hit Bubbles", true);
+        def("Particles", false);
+        def("Kill Effects", true);
+        def("Fireflies", false);
+        // Косметика
+        def("China Hat", false);
+        def("Halo", false);
+        def("Wings", false);
+        def("Target ESP", true);
+        // Мир
+        def("Fullbright", false);
+        def("Zoom", true);
+        def("No Weather", false);
     }
 
     private static class Data {
@@ -52,7 +85,11 @@ public class Config {
             if (Files.exists(p)) {
                 Data d = GSON.fromJson(Files.readString(p), Data.class);
                 if (d != null) {
-                    if (d.modules != null) d.modules.forEach((k, v) -> { if (MODULES.containsKey(k) && v != null) MODULES.put(k, v); });
+                    if (d.modules != null) {
+                        d.modules.forEach((k, v) -> {
+                            if (MODULES.containsKey(k) && v != null) MODULES.put(k, v);
+                        });
+                    }
                     accentIndex = d.accent;
                 }
             }

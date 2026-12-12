@@ -3,17 +3,22 @@
   "id": "xbanvisuals",
   "version": "${version}",
   "name": "XBanVisuals",
-  "description": "HUD и визуальные улучшения: watermark, FPS/Ping, координаты, кейстроки, CPS и другое. Меню: Right Shift.",
-  "authors": ["XBan"],
+  "description": "HUD, эффекты и новогоднее меню. Меню: Right Shift. Зум: Z.",
+  "authors": [
+    "XBan"
+  ],
   "license": "MIT",
   "environment": "client",
   "entrypoints": {
-    "client": ["ru.xban.visuals.XBanVisuals"]
+    "client": [
+      "ru.xban.visuals.XBanVisuals"
+    ]
   },
   "depends": {
     "fabricloader": ">=0.18.1",
     "minecraft": "~1.21.11",
     "java": ">=21",
     "fabric-api": "*"
-  }
+  },
+  "icon": "assets/xbanvisuals/icon.png"
 }

@@ -14,28 +14,45 @@ public class MenuScreen extends Screen {
     private static final Map<String, String> DESC = new LinkedHashMap<>();
 
     static {
-        TABS.put("Инфо", new String[]{"Watermark", "FPS & Ping", "Coordinates", "Direction"});
-        TABS.put("Бой", new String[]{"CPS Counter", "Combo Counter", "Reach Display", "Target HUD", "Keystrokes"});
+        TABS.put("Инфо", new String[]{"Watermark", "FPS & Ping", "Coordinates", "Direction", "Keystrokes", "Snowfall"});
+        TABS.put("Бой", new String[]{"CPS Counter", "Combo Counter", "Reach Display", "Target HUD", "Damage Indicators", "Custom Crosshair"});
         TABS.put("Экипировка", new String[]{"Armor HUD", "Potion HUD"});
-        TABS.put("Мир", new String[]{"Fullbright"});
+        TABS.put("Эффекты", new String[]{"Jump Circles", "Trails", "Hit Bubbles", "Particles", "Kill Effects", "Fireflies"});
+        TABS.put("Косметика", new String[]{"China Hat", "Halo", "Wings", "Target ESP"});
+        TABS.put("Мир", new String[]{"Fullbright", "Zoom", "No Weather"});
 
-        DESC.put("Watermark", "Название мода в углу экрана");
+        DESC.put("Watermark", "Логотип, название и время");
         DESC.put("FPS & Ping", "Кадры в секунду и задержка");
         DESC.put("Coordinates", "Координаты XYZ и биом");
         DESC.put("Direction", "Сторона света, куда смотришь");
+        DESC.put("Keystrokes", "Клавиши WASD и пробел");
+        DESC.put("Snowfall", "Падающий снег на экране");
         DESC.put("CPS Counter", "Клики в секунду (ЛКМ | ПКМ)");
         DESC.put("Combo Counter", "Серия ударов подряд");
         DESC.put("Reach Display", "Дистанция последнего удара");
-        DESC.put("Target HUD", "Здоровье противника");
-        DESC.put("Keystrokes", "Клавиши WASD и пробел");
+        DESC.put("Target HUD", "Ник и здоровье цели");
+        DESC.put("Damage Indicators", "Вылетающие цифры урона");
+        DESC.put("Custom Crosshair", "Свой прицел цвета темы");
         DESC.put("Armor HUD", "Броня и её прочность");
         DESC.put("Potion HUD", "Эффекты зелий и время");
+        DESC.put("Jump Circles", "Круги под ногами при прыжке");
+        DESC.put("Trails", "Светящийся шлейф при беге");
+        DESC.put("Hit Bubbles", "Сфера искр при ударе");
+        DESC.put("Particles", "Снежинки и искры вокруг тебя");
+        DESC.put("Kill Effects", "Взрыв частиц при убийстве");
+        DESC.put("Fireflies", "Светлячки вокруг игрока");
+        DESC.put("China Hat", "Китайская шляпа из частиц");
+        DESC.put("Halo", "Светящийся нимб над головой");
+        DESC.put("Wings", "Крылья из частиц за спиной");
+        DESC.put("Target ESP", "Кольцо вокруг твоей цели");
         DESC.put("Fullbright", "Яркость без факелов");
+        DESC.put("Zoom", "Приближение на клавишу Z");
+        DESC.put("No Weather", "Убрать дождь и грозу у себя");
     }
 
     private static String currentTab = "Инфо";
 
-    private static final int PW = 390, PH = 252, SIDE = 96, ROW_H = 32, ROW_GAP = 4;
+    private static final int PW = 400, PH = 250, SIDE = 106, HEAD = 46, ROW_H = 25, ROW_STEP = 28;
     private int px, py;
 
     public MenuScreen() {
@@ -49,6 +66,10 @@ public class MenuScreen extends Screen {
         this.addDrawableChild(b);
     }
 
+    private int rowX() { return px + SIDE + 10; }
+    private int rowW() { return PW - SIDE - 20; }
+    private int rowY(int i) { return py + 68 + i * ROW_STEP; }
+
     @Override
     protected void init() {
         px = (this.width - PW) / 2;
@@ -57,14 +78,13 @@ public class MenuScreen extends Screen {
         int i = 0;
         for (String tab : TABS.keySet()) {
             final String t = tab;
-            invisible(px + 8, py + 46 + i * 28, SIDE - 16, 24, () -> {
+            invisible(px + 7, py + 54 + i * 26, SIDE - 14, 22, () -> {
                 currentTab = t;
                 this.clearAndInit();
             });
             i++;
         }
-
-        invisible(px + 8, py + PH - 34, SIDE - 16, 24, Config::nextAccent);
+        invisible(px + 7, py + PH - 34, SIDE - 14, 22, Config::nextAccent);
 
         String[] mods = TABS.get(currentTab);
         for (int r = 0; r < mods.length; r++) {
@@ -73,22 +93,30 @@ public class MenuScreen extends Screen {
         }
     }
 
-    private int rowX() { return px + SIDE + 10; }
-    private int rowW() { return PW - SIDE - 20; }
-    private int rowY(int i) { return py + 46 + i * (ROW_H + ROW_GAP); }
-
     private static boolean inside(int mx, int my, int x, int y, int w, int h) {
         return mx >= x && mx < x + w && my >= y && my < y + h;
     }
 
-    private static int alpha(int color, int a) {
-        return (a << 24) | (color & 0xFFFFFF);
-    }
-
-    private static void round(DrawContext ctx, int x, int y, int w, int h, int color) {
-        ctx.fill(x + 2, y, x + w - 2, y + h, color);
-        ctx.fill(x + 1, y + 1, x + w - 1, y + h - 1, color);
-        ctx.fill(x, y + 2, x + w, y + h - 2, color);
+    private void garland(DrawContext ctx) {
+        int[] cols = {0xFFFF4D6A, 0xFF4CD98A, 0xFFFFC24C, 0xFF5CC8FF, 0xFFFF7ACC};
+        long t = System.currentTimeMillis();
+        int step = 20;
+        int count = (PW - 16) / step + 1;
+        int x0 = px + 8;
+        for (int i = 0; i < count - 1; i++) {
+            int x = x0 + i * step;
+            for (int dx = 0; dx < step; dx++) {
+                int yy = py + 2 + (int) (3 * Math.sin(Math.PI * dx / step));
+                ctx.fill(x + dx, yy, x + dx + 1, yy + 1, 0xFF2A2842);
+            }
+        }
+        for (int i = 0; i < count; i++) {
+            int x = x0 + i * step;
+            boolean lit = ((t / 450 + i) % 2) == 0;
+            int c = cols[i % cols.length];
+            if (lit) Gfx.round(ctx, x - 3, py + 2, 7, 10, Gfx.alpha(c, 0x30));
+            ctx.fill(x - 1, py + 3, x + 2, py + 8, lit ? c : Gfx.alpha(c, 0x70));
+        }
     }
 
     @Override
@@ -96,42 +124,58 @@ public class MenuScreen extends Screen {
         super.render(ctx, mx, my, delta);
         int acc = Config.accent();
 
-        // тень и основа панели
-        round(ctx, px - 2, py - 2, PW + 4, PH + 4, 0x50000000);
-        round(ctx, px, py, PW, PH, 0xF2111119);
+        // ночной фон и снег
+        ctx.fillGradient(0, 0, this.width, this.height, 0xB0060312, 0xC01A0B3A);
+        Gfx.snow(ctx, this.width, this.height, 90, 0xC0, 0);
+
+        // свечение и панель
+        for (int g = 3; g >= 1; g--) {
+            Gfx.round(ctx, px - g * 2, py - g * 2, PW + g * 4, PH + g * 4, Gfx.alpha(acc, 0x10));
+        }
+        Gfx.round(ctx, px - 1, py - 1, PW + 2, PH + 2, Gfx.alpha(acc, 0xA0));
+        Gfx.round(ctx, px, py, PW, PH, 0xF3110C22);
 
         // шапка
-        ctx.fillGradient(px + 1, py + 1, px + PW - 1, py + 34, alpha(acc, 0x48), 0x00111119);
-        ctx.fill(px + 1, py + 34, px + PW - 1, py + 35, alpha(acc, 0xB0));
-        ctx.fill(px + 10, py + 10, px + 13, py + 24, acc);
-        ctx.drawTextWithShadow(this.textRenderer, "XBanVisuals", px + 19, py + 11, 0xFFFFFFFF);
-        String by = "by XBan  •  1.21.11";
-        ctx.drawTextWithShadow(this.textRenderer, by, px + PW - this.textRenderer.getWidth(by) - 12, py + 11, 0xFF8A8A9A);
+        ctx.fillGradient(px + 1, py + 1, px + PW - 1, py + HEAD, Gfx.alpha(acc, 0x55), Gfx.alpha(acc, 0x00));
+        ctx.fill(px + 1, py + HEAD, px + PW - 1, py + HEAD + 1, Gfx.alpha(acc, 0xB0));
+        Gfx.icicles(ctx, px + 8, px + PW - 8, py + HEAD + 1, 0xB0DCEBFF);
+        garland(ctx);
+        Gfx.logo(ctx, px + 8, py + 6, 38);
+        ctx.drawTextWithShadow(this.textRenderer, "XBanVisuals", px + 52, py + 15, 0xFFFFFFFF);
+        ctx.drawTextWithShadow(this.textRenderer, "New Year Edition  •  1.21.11", px + 52, py + 27, Gfx.alpha(acc, 0xFF));
+        String by = "by XBan";
+        ctx.drawTextWithShadow(this.textRenderer, by, px + PW - this.textRenderer.getWidth(by) - 12, py + 15, 0xFF8F86B4);
 
         // боковая панель
-        ctx.fill(px + 1, py + 35, px + SIDE, py + PH - 1, 0xFF0D0D14);
-        ctx.fill(px + SIDE, py + 35, px + SIDE + 1, py + PH - 1, 0xFF22222E);
+        ctx.fill(px + 1, py + HEAD + 8, px + SIDE, py + PH - 1, 0xFF0D0919);
+        ctx.fill(px + SIDE, py + HEAD + 8, px + SIDE + 1, py + PH - 1, 0xFF2A2145);
 
         int i = 0;
         for (String tab : TABS.keySet()) {
-            int tx = px + 8, ty = py + 46 + i * 28, tw = SIDE - 16, th = 24;
+            int tx = px + 7, ty = py + 54 + i * 26, tw = SIDE - 14, th = 22;
             boolean sel = tab.equals(currentTab);
             boolean hov = inside(mx, my, tx, ty, tw, th);
             if (sel) {
-                round(ctx, tx, ty, tw, th, alpha(acc, 0x40));
+                Gfx.round(ctx, tx, ty, tw, th, Gfx.alpha(acc, 0x48));
                 ctx.fill(tx, ty + 4, tx + 2, ty + th - 4, acc);
             } else if (hov) {
-                round(ctx, tx, ty, tw, th, 0x20FFFFFF);
+                Gfx.round(ctx, tx, ty, tw, th, 0x22FFFFFF);
             }
-            ctx.drawTextWithShadow(this.textRenderer, tab, tx + 10, ty + 8, sel ? 0xFFFFFFFF : 0xFF9A9AAC);
+            ctx.drawTextWithShadow(this.textRenderer, tab, tx + 11, ty + 7, sel ? 0xFFFFFFFF : 0xFFA59CC8);
             i++;
         }
 
         // кнопка смены цвета
-        int bx = px + 8, by2 = py + PH - 34, bw = SIDE - 16, bh = 24;
-        round(ctx, bx, by2, bw, bh, inside(mx, my, bx, by2, bw, bh) ? 0xFF262636 : 0xFF1A1A26);
-        ctx.fill(bx + 9, by2 + 9, bx + 15, by2 + 15, acc);
-        ctx.drawTextWithShadow(this.textRenderer, "Цвет темы", bx + 21, by2 + 8, 0xFFDDDDE8);
+        int bx = px + 7, bby = py + PH - 34, bw = SIDE - 14, bh = 22;
+        Gfx.round(ctx, bx, bby, bw, bh, inside(mx, my, bx, bby, bw, bh) ? 0xFF2B2150 : 0xFF1B1536);
+        ctx.fill(bx + 9, bby + 8, bx + 15, bby + 14, acc);
+        ctx.drawTextWithShadow(this.textRenderer, "Цвет темы", bx + 21, bby + 7, 0xFFE0DAF5);
+
+        // заголовок вкладки
+        ctx.drawTextWithShadow(this.textRenderer, currentTab, rowX(), py + HEAD + 12, 0xFFFFFFFF);
+        ctx.fill(rowX(), py + HEAD + 23, rowX() + 24, py + HEAD + 24, acc);
+        String esc = "Esc — закрыть";
+        ctx.drawTextWithShadow(this.textRenderer, esc, rowX() + rowW() - this.textRenderer.getWidth(esc), py + HEAD + 12, 0xFF6E6690);
 
         // карточки функций
         String[] mods = TABS.get(currentTab);
@@ -141,20 +185,27 @@ public class MenuScreen extends Screen {
             boolean on = Config.on(m);
             boolean hov = inside(mx, my, x, y, w, ROW_H);
 
-            round(ctx, x, y, w, ROW_H, hov ? 0xFF1F1F2D : 0xFF181822);
-            if (on) ctx.fill(x, y + 5, x + 2, y + ROW_H - 5, acc);
-            ctx.drawTextWithShadow(this.textRenderer, m, x + 11, y + 7, 0xFFFFFFFF);
-            ctx.drawTextWithShadow(this.textRenderer, DESC.getOrDefault(m, ""), x + 11, y + 19, 0xFF7C7C8E);
+            Gfx.round(ctx, x, y, w, ROW_H, hov ? 0xFF261D48 : 0xFF1A1432);
+            if (on) {
+                ctx.fill(x, y + 5, x + 2, y + ROW_H - 5, acc);
+                ctx.fillGradient(x + 2, y + 1, x + 60, y + ROW_H - 1, Gfx.alpha(acc, 0x22), Gfx.alpha(acc, 0x00));
+            }
+            ctx.drawTextWithShadow(this.textRenderer, m, x + 10, y + 4, 0xFFFFFFFF);
+            ctx.drawTextWithShadow(this.textRenderer, DESC.getOrDefault(m, ""), x + 10, y + 14, 0xFF857CA8);
 
-            // переключатель
-            int sx = x + w - 40, sy = y + 9;
-            round(ctx, sx, sy, 28, 14, on ? acc : 0xFF3A3A4A);
-            int kx = on ? sx + 16 : sx + 2;
-            round(ctx, kx, sy + 2, 10, 10, 0xFFFFFFFF);
+            int sx = x + w - 38, sy = y + 6;
+            Gfx.round(ctx, sx, sy, 26, 13, on ? acc : 0xFF3A3358);
+            Gfx.round(ctx, on ? sx + 15 : sx + 2, sy + 2, 9, 9, 0xFFFFFFFF);
         }
 
-        String hint = "Esc — закрыть  •  клавишу меню меняй в Управлении";
-        ctx.drawTextWithShadow(this.textRenderer, hint, rowX(), py + PH - 14, 0xFF5E5E70);
+        // сугроб снизу
+        for (int x = px + 2; x < px + PW - 2; x++) {
+            int hh = 3 + (int) (1.5 * Math.sin(x * 0.09) + 1.5 * Math.sin(x * 0.23 + 1));
+            ctx.fill(x, py + PH - 1 - hh, x + 1, py + PH - 1, 0xF0E8F1FF);
+        }
+
+        // снег поверх всего
+        Gfx.snow(ctx, this.width, this.height, 26, 0x90, 500);
     }
 
     @Override

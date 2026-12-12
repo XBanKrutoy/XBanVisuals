@@ -46,6 +46,10 @@ public class XBanVisuals implements ClientModInitializer {
     private static final int GRAY = 0xFFA59CC8;
     private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("HH:mm");
 
+    // Категорию можно создать только один раз, иначе игра падает при запуске
+    private static final KeyBinding.Category CATEGORY =
+            KeyBinding.Category.create(Identifier.of("xbanvisuals", "main"));
+
     private KeyBinding menuKey;
     private KeyBinding zoomKey;
 
@@ -94,13 +98,13 @@ public class XBanVisuals implements ClientModInitializer {
                 "key.xbanvisuals.menu",
                 InputUtil.Type.KEYSYM,
                 GLFW.GLFW_KEY_RIGHT_SHIFT,
-                KeyBinding.Category.create(Identifier.of("xbanvisuals", "main"))));
+                CATEGORY));
 
         zoomKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.xbanvisuals.zoom",
                 InputUtil.Type.KEYSYM,
                 GLFW.GLFW_KEY_Z,
-                KeyBinding.Category.create(Identifier.of("xbanvisuals", "main"))));
+                CATEGORY));
 
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
             if (!world.isClient()) return ActionResult.PASS;

@@ -1,6 +1,10 @@
 package ru.xban.visuals;
 
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.minecraft.text.Text;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -27,7 +31,6 @@ import java.util.Deque;
 
 public class XBanVisuals implements ClientModInitializer {
 
-    private static final int ACCENT = 0xFF6C7BFF;
     private static final int WHITE = 0xFFFFFFFF;
 
     private KeyBinding menuKey;
@@ -43,10 +46,20 @@ public class XBanVisuals implements ClientModInitializer {
     private long lastTargetTime = 0;
 
     private boolean fullbrightApplied = false;
+    private boolean pendingWelcome = false;
+    private boolean openMenuNext = false;
 
     @Override
     public void onInitializeClient() {
         Config.load();
+
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> pendingWelcome = true);
+
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
+                dispatcher.register(ClientCommandManager.literal("xbanvisuals").executes(ctx -> {
+                    openMenuNext = true;
+                    return 1;
+                })));
 
         menuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.xbanvisuals.menu",
@@ -75,6 +88,15 @@ public class XBanVisuals implements ClientModInitializer {
     }
 
     private void onTick(MinecraftClient client) {
+        if (openMenuNext && client.currentScreen == null && client.player != null) {
+            openMenuNext = false;
+            client.setScreen(new MenuScreen());
+        }
+        if (pendingWelcome && client.player != null) {
+            pendingWelcome = false;
+            client.player.sendMessage(Text.literal("§9[XBanVisuals] §fзагружен. Меню: §bRight Shift §f(или команда §b/xbanvisuals§f). Клавишу можно сменить в Настройки → Управление."), false);
+        }
+
         while (menuKey.wasPressed()) {
             if (client.currentScreen instanceof MenuScreen) {
                 client.setScreen(null);
@@ -147,8 +169,8 @@ public class XBanVisuals implements ClientModInitializer {
             String s = wm.toString();
             int w = tr.getWidth(s);
             ctx.fill(2, 2, 2 + w + 6, 14, 0xA0000000);
-            ctx.fill(2, 2, 4, 14, ACCENT);
-            ctx.drawTextWithShadow(tr, s, 6, 4, Config.on("Watermark") ? ACCENT : WHITE);
+            ctx.fill(2, 2, 4, 14, Config.accent());
+            ctx.drawTextWithShadow(tr, s, 6, 4, Config.on("Watermark") ? Config.accent() : WHITE);
             y = 20;
         }
 
@@ -233,7 +255,7 @@ public class XBanVisuals implements ClientModInitializer {
             ctx.fill(tx - 3, ty - 3, tx + bw + 3, ty + 26, 0xA0000000);
             ctx.drawTextWithShadow(tr, name, tx, ty, WHITE);
             ctx.fill(tx, ty + 12, tx + bw, ty + 18, 0xFF333333);
-            ctx.fill(tx, ty + 12, tx + (int) (bw * Math.min(1f, hp / max)), ty + 18, ACCENT);
+            ctx.fill(tx, ty + 12, tx + (int) (bw * Math.min(1f, hp / max)), ty + 18, Config.accent());
             ctx.drawTextWithShadow(tr, String.format("%.1f / %.1f", hp, max), tx, ty + 19, 0xFFAAAAAA);
         }
     }

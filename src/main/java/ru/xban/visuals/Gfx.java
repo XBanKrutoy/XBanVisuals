@@ -5,7 +5,7 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.util.Identifier;
 
 public class Gfx {
-    public static final Identifier LOGO = Identifier.of("xbanvisuals", "textures/gui/logo.png");
+    public static final Identifier LOGO = Identifier.of("xvisuals", "textures/gui/logo.png");
 
     public static int alpha(int color, int a) {
         return (Math.max(0, Math.min(255, a)) << 24) | (color & 0xFFFFFF);

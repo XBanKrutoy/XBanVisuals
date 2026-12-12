@@ -56,7 +56,7 @@ public class MenuScreen extends Screen {
     private int px, py;
 
     public MenuScreen() {
-        super(Text.literal("XBanVisuals"));
+        super(Text.literal("xVisuals"));
     }
 
     private void invisible(int x, int y, int w, int h, Runnable action) {
@@ -141,7 +141,7 @@ public class MenuScreen extends Screen {
         Gfx.icicles(ctx, px + 8, px + PW - 8, py + HEAD + 1, 0xB0DCEBFF);
         garland(ctx);
         Gfx.logo(ctx, px + 8, py + 6, 38);
-        ctx.drawTextWithShadow(this.textRenderer, "XBanVisuals", px + 52, py + 15, 0xFFFFFFFF);
+        ctx.drawTextWithShadow(this.textRenderer, "xVisuals", px + 52, py + 15, 0xFFFFFFFF);
         ctx.drawTextWithShadow(this.textRenderer, "New Year Edition  •  1.21.11", px + 52, py + 27, Gfx.alpha(acc, 0xFF));
         String by = "by XBan";
         ctx.drawTextWithShadow(this.textRenderer, by, px + PW - this.textRenderer.getWidth(by) - 12, py + 15, 0xFF8F86B4);

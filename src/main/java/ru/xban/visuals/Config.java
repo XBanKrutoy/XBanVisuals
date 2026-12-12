@@ -64,7 +64,7 @@ public class Config {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
     private static Path path() {
-        return FabricLoader.getInstance().getConfigDir().resolve("xbanvisuals.json");
+        return FabricLoader.getInstance().getConfigDir().resolve("xvisuals.json");
     }
 
     public static boolean on(String key) {

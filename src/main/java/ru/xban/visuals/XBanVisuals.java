@@ -53,7 +53,7 @@ public class XBanVisuals implements ClientModInitializer {
 
     // Категорию можно создать только один раз, иначе игра падает при запуске
     private static final KeyBinding.Category CATEGORY =
-            KeyBinding.Category.create(Identifier.of("xbanvisuals", "main"));
+            KeyBinding.Category.create(Identifier.of("xvisuals", "main"));
 
     private KeyBinding menuKey;
     private KeyBinding zoomKey;
@@ -98,19 +98,19 @@ public class XBanVisuals implements ClientModInitializer {
         });
 
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
-                dispatcher.register(ClientCommandManager.literal("xbanvisuals").executes(ctx -> {
+                dispatcher.register(ClientCommandManager.literal("xvisuals").executes(ctx -> {
                     openMenuNext = true;
                     return 1;
                 })));
 
         menuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-                "key.xbanvisuals.menu",
+                "key.xvisuals.menu",
                 InputUtil.Type.KEYSYM,
                 GLFW.GLFW_KEY_RIGHT_CONTROL,
                 CATEGORY));
 
         zoomKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-                "key.xbanvisuals.zoom",
+                "key.xvisuals.zoom",
                 InputUtil.Type.KEYSYM,
                 GLFW.GLFW_KEY_Z,
                 CATEGORY));
@@ -129,11 +129,11 @@ public class XBanVisuals implements ClientModInitializer {
             return ActionResult.PASS;
         });
 
-        // Кнопка «XBanVisuals» в меню паузы (Esc) и на главном экране — открывает меню без клавиш и команд
+        // Кнопка «xVisuals» в меню паузы (Esc) и на главном экране — открывает меню без клавиш и команд
         ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
             if (screen instanceof GameMenuScreen || screen instanceof TitleScreen) {
                 Screens.getButtons(screen).add(
-                        ButtonWidget.builder(Text.literal("§dXBanVisuals"), b -> client.setScreen(new MenuScreen()))
+                        ButtonWidget.builder(Text.literal("§dxVisuals"), b -> client.setScreen(new MenuScreen()))
                                 .dimensions(6, 6, 96, 20).build());
             }
         });
@@ -142,7 +142,7 @@ public class XBanVisuals implements ClientModInitializer {
 
         HudElementRegistry.attachElementAfter(
                 VanillaHudElements.MISC_OVERLAYS,
-                Identifier.of("xbanvisuals", "hud"),
+                Identifier.of("xvisuals", "hud"),
                 (ctx, tickCounter) -> renderHud(ctx));
 
         HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, prev -> (ctx, tickCounter) -> {
@@ -166,9 +166,9 @@ public class XBanVisuals implements ClientModInitializer {
         } else if (welcomeTicks == 0 && client.player != null) {
             welcomeTicks = -1;
             welcomedOnce = true;
-            Text msg = Text.literal("§d[XBanVisuals] §fзагружен. Меню: §bRight Ctrl §f(или кнопка §bXBanVisuals§f в меню паузы Esc), зум: §bZ§f.");
+            Text msg = Text.literal("§d[xVisuals] §fзагружен. Меню: §bRight Ctrl §f(или кнопка §bxVisuals§f в меню паузы Esc), зум: §bZ§f.");
             client.player.sendMessage(msg, false);
-            client.player.sendMessage(Text.literal("§dXBanVisuals §fзагружен • меню: §bRight Ctrl"), true);
+            client.player.sendMessage(Text.literal("§dxVisuals §fзагружен • меню: §bRight Ctrl"), true);
         }
 
         while (menuKey.wasPressed()) {
@@ -449,7 +449,7 @@ public class XBanVisuals implements ClientModInitializer {
             if (wmOn) info += (info.isEmpty() ? "" : "  |  ") + LocalTime.now().format(TIME_FMT);
 
             if (wmOn) {
-                String name = "XBanVisuals";
+                String name = "xVisuals";
                 int w = Math.max(tr.getWidth(name), tr.getWidth(info)) + 42;
                 Gfx.round(ctx, 2, 2, w + 2, 32, Gfx.alpha(acc, 0x60));
                 Gfx.round(ctx, 3, 3, w, 30, 0xC0110C22);

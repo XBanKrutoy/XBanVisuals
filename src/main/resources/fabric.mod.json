@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "id": "xbanvisuals",
+  "id": "xvisuals",
   "version": "${version}",
-  "name": "XBanVisuals",
+  "name": "xVisuals",
   "description": "HUD, эффекты и новогоднее меню. Меню: Right Ctrl. Зум: Z.",
   "authors": [
     "XBan"
@@ -20,5 +20,5 @@
     "java": ">=21",
     "fabric-api": "*"
   },
-  "icon": "assets/xbanvisuals/icon.png"
+  "icon": "assets/xvisuals/icon.png"
 }

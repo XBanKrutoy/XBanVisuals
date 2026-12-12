@@ -97,11 +97,14 @@ public class XBanVisuals implements ClientModInitializer {
             if (!welcomedOnce) welcomeTicks = 120;
         });
 
-        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
-                dispatcher.register(ClientCommandManager.literal("xvisuals").executes(ctx -> {
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
+            for (String name : new String[]{"xvisuals", "xv"}) {
+                dispatcher.register(ClientCommandManager.literal(name).executes(ctx -> {
                     openMenuNext = true;
                     return 1;
-                })));
+                }));
+            }
+        });
 
         menuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.xvisuals.menu",
@@ -129,12 +132,14 @@ public class XBanVisuals implements ClientModInitializer {
             return ActionResult.PASS;
         });
 
-        // Кнопка «xVisuals» в меню паузы (Esc) и на главном экране — открывает меню без клавиш и команд
+        // Кнопка «xVisuals» и зелёная надпись-индикатор на главном экране и в меню паузы (Esc)
         ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
             if (screen instanceof GameMenuScreen || screen instanceof TitleScreen) {
                 Screens.getButtons(screen).add(
                         ButtonWidget.builder(Text.literal("§dxVisuals"), b -> client.setScreen(new MenuScreen()))
-                                .dimensions(6, 6, 96, 20).build());
+                                .dimensions(6, 6, 110, 20).build());
+                ScreenEvents.afterRender(screen).register((scr, ctx, mouseX, mouseY, tickDelta) ->
+                        ctx.drawTextWithShadow(client.textRenderer, "xVisuals 1.2.0 загружен", 8, 30, 0xFF55FF55));
             }
         });
 
@@ -166,7 +171,7 @@ public class XBanVisuals implements ClientModInitializer {
         } else if (welcomeTicks == 0 && client.player != null) {
             welcomeTicks = -1;
             welcomedOnce = true;
-            Text msg = Text.literal("§d[xVisuals] §fзагружен. Меню: §bRight Ctrl §f(или кнопка §bxVisuals§f в меню паузы Esc), зум: §bZ§f.");
+            Text msg = Text.literal("§d[xVisuals] §fзагружен. Меню: §bRight Ctrl §f(или команда §b/xvisuals§f, или кнопка §bxVisuals§f в меню Esc), зум: §bZ§f.");
             client.player.sendMessage(msg, false);
             client.player.sendMessage(Text.literal("§dxVisuals §fзагружен • меню: §bRight Ctrl"), true);
         }

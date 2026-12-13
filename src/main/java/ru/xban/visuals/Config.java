@@ -17,33 +17,81 @@ public class Config {
         public final String name;
         public final String[] options;
         public final boolean numeric;
+        public final boolean text;
         public final int min, max, step;
+        public final String defText;
 
         Def(String name, String[] options) {
             this.name = name;
             this.options = options;
             this.numeric = false;
+            this.text = false;
             this.min = 0;
             this.max = options.length - 1;
             this.step = 1;
+            this.defText = "";
         }
 
         Def(String name, int min, int max, int step) {
             this.name = name;
             this.options = new String[0];
             this.numeric = true;
+            this.text = false;
             this.min = min;
             this.max = max;
             this.step = step;
+            this.defText = "";
+        }
+
+        Def(String name, String defText) {
+            this.name = name;
+            this.options = new String[0];
+            this.numeric = false;
+            this.text = true;
+            this.min = 0;
+            this.max = 0;
+            this.step = 1;
+            this.defText = defText;
+        }
+
+        public boolean isOnOff() {
+            return !numeric && !text && options.length == 2 && options[0].equals("Вкл") && options[1].equals("Выкл");
+        }
+    }
+
+    public static class Marker {
+        public String name;
+        public int x, y, z;
+        public int color;
+
+        public Marker() {
+        }
+
+        public Marker(String name, int x, int y, int z, int color) {
+            this.name = name;
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            this.color = color;
         }
     }
 
     public static final Map<String, Boolean> MODULES = new LinkedHashMap<>();
     public static final Map<String, Integer> VALUES = new LinkedHashMap<>();
+    public static final Map<String, String> TEXTS = new LinkedHashMap<>();
+    public static final Map<String, Integer> POS = new LinkedHashMap<>();
     public static final Map<String, List<Def>> DEFS = new LinkedHashMap<>();
+    public static final List<Marker> MARKERS = new ArrayList<>();
 
-    public static final int[] ACCENTS = {0xFF9B5CFF, 0xFF5CC8FF, 0xFFFF4D6A, 0xFF4CD98A, 0xFFFFC24C, 0xFFFF7ACC};
+    public static final int[] ACCENTS = {0xFF9B5CFF, 0xFF4CD98A, 0xFF5CC8FF, 0xFFFF4D6A, 0xFFFFC24C, 0xFFFF7ACC};
     public static int accentIndex = 0;
+
+    public static final String[] WING_STYLES = {"Ангел", "Роза", "Дракон", "Ягуар", "Pulse", "Феникс", "Кактус", "Гуль",
+            "Бабочка", "Летучая мышь", "Кристалл", "Золотые", "Тёмный ангел", "Лёд", "Огонь", "Космос", "Сакура", "Радужные"};
+    public static final String[] HEAD_STYLES = {"Нимб", "Колпак Санты", "Корона", "Рожки", "Ушки", "Орбита звёзд",
+            "Рубиновая корона", "Радужная корона", "Обсидиановая корона", "Алмазная корона", "Золотая корона", "Тыква"};
+    public static final String[] SWORD_STYLES = {"Prism", "Regalia", "Royal", "Master Sword", "Knight Killer", "Mindshifter", "Классика"};
+    public static final String[] EMOTES = {"Победный танец", "Сердечки", "Салют", "Смерч", "Звёздный дождь", "Световой столб", "Ноты"};
 
     private static void mod(String name, boolean on) {
         MODULES.put(name, on);
@@ -59,25 +107,13 @@ public class Config {
         VALUES.put(module + "." + name, def);
     }
 
+    private static void txt(String module, String name, String def) {
+        DEFS.computeIfAbsent(module, k -> new ArrayList<>()).add(new Def(name, def));
+        TEXTS.put(module + "." + name, def);
+    }
+
     static {
-        // Инфо
-        mod("Watermark", true);
-        mod("Coordinates", true);
-        mod("Direction", true);
-        mod("Keystrokes", true);
-        mod("Snowfall", true);
-        // Бой
-        mod("CPS Counter", true);
-        mod("Combo Counter", true);
-        mod("Reach Display", true);
-        mod("Target HUD", true);
-        mod("Damage Indicators", true);
-        mod("Custom Crosshair", false);
-        // Экипировка
-        mod("Armor HUD", true);
-        mod("Potion HUD", true);
-        mod("Item Counter", false);
-        // Эффекты
+        // ---- Визуал
         mod("Jump Circles", true);
         mod("Trails", false);
         mod("Hit Bubbles", true);
@@ -85,22 +121,102 @@ public class Config {
         mod("Kill Effects", true);
         mod("Fireflies", false);
         mod("Target ESP", true);
-        // Косметика
+        mod("Atmosphere", false);
+        mod("Weather", false);
+        mod("Fullbright", false);
+        mod("Zoom", true);
+        mod("Custom Hand", false);
+        mod("Breadcrumbs", false);
+        mod("Vignette", false);
+        mod("Trajectories", false);
+        // ---- HUD
+        mod("Watermark", true);
+        mod("Coordinates", true);
+        mod("Direction", true);
+        mod("Keystrokes", true);
+        mod("Armor HUD", true);
+        mod("Potion HUD", true);
+        mod("Cooldowns HUD", false);
+        mod("Saturation HUD", false);
+        mod("Inventory HUD", false);
+        mod("Item Counter", false);
+        mod("Modules List", false);
+        mod("Health HUD", false);
+        mod("System Info", false);
+        mod("Snowfall", true);
+        // ---- Бой
+        mod("CPS Counter", true);
+        mod("Combo Counter", true);
+        mod("Reach Display", true);
+        mod("Target HUD", true);
+        mod("Damage Indicators", true);
+        mod("Custom Crosshair", false);
+        // ---- Косметика
         mod("China Hat", false);
         mod("Wings", false);
         mod("Head Cosmetic", false);
+        mod("Back Sword", false);
         mod("Companion", false);
-        // Атмосфера
-        mod("Atmosphere", false);
-        mod("Weather", false);
-        // Утилиты
-        mod("Fullbright", false);
-        mod("Zoom", true);
-        mod("System Info", false);
-        mod("Health HUD", false);
+        mod("Emotes", true);
+        // ---- Утилиты
+        mod("Auto Command", false);
+        mod("Markers", true);
+        mod("Death Marker", true);
+        mod("Chat Tweaks", false);
+        mod("Discord RPC", false);
+        // ---- RW
+        mod("RW Joiner", false);
+        mod("RW Helper", false);
+        mod("Streamer Mode", false);
 
         String[] onOff = {"Вкл", "Выкл"};
 
+        // Визуал
+        mode("Jump Circles", "Стиль", 0, "Круг", "Двойной", "Спираль", "Снежинка", "Звезда", "Волна", "Цветок");
+        num("Jump Circles", "Размер", 4, 1, 8, 1);
+        mode("Jump Circles", "Цвет", 0, "Тема", "Белый", "Радуга", "Лёд", "Огонь", "Золото");
+
+        mode("Trails", "Стиль", 0, "Дым", "Искры", "Снежинки", "Сердца", "Огонь", "Радуга", "Ноты");
+        num("Trails", "Плотность", 3, 1, 6, 1);
+
+        mode("Hit Bubbles", "Стиль", 0, "Сфера", "Кольцо", "Звёзды", "Сердца", "Тотем");
+
+        mode("Particles", "Стиль", 0, "Снежинки", "Сердца", "Искры", "Огонь", "Магия", "Лепестки", "Ноты");
+        num("Particles", "Плотность", 2, 1, 6, 1);
+
+        mode("Kill Effects", "Стиль", 0, "Тотем", "Фейерверк", "Души", "Сердца");
+
+        num("Fireflies", "Плотность", 2, 1, 6, 1);
+        mode("Fireflies", "Цвет", 0, "Жёлтый", "Зелёный", "Голубой", "Тема");
+
+        mode("Target ESP", "Режим", 2, "Кольцо", "Кубики", "Кристаллы", "Глитч", "Кометы", "Печать");
+        num("Target ESP", "Количество", 14, 4, 40, 1);
+        num("Target ESP", "Размер", 4, 1, 10, 1);
+        num("Target ESP", "Скорость", 4, 1, 10, 1);
+        num("Target ESP", "Время, сек", 5, 1, 15, 1);
+        mode("Target ESP", "Цвет клиента", 0, onOff);
+        mode("Target ESP", "Реакция на урон", 0, onOff);
+        mode("Target ESP", "Цвет", 0, "Белый", "Красный", "Радуга", "Золото", "Лёд");
+
+        mode("Atmosphere", "Режим", 0, "Зима", "Метель", "Сакура", "Магия", "Пепел", "Светлячки", "Пыль");
+        num("Atmosphere", "Плотность", 5, 1, 10, 1);
+        num("Atmosphere", "Радиус", 12, 6, 20, 2);
+        num("Atmosphere", "Ветер", 3, 0, 10, 1);
+        mode("Atmosphere", "Снежный покров", 0, onOff);
+        mode("Atmosphere", "Следы", 0, onOff);
+        mode("Atmosphere", "Иней по краям", 0, onOff);
+
+        num("Breadcrumbs", "Секунд", 45, 10, 120, 5);
+        mode("Breadcrumbs", "Цвет", 0, "Тема", "Белый", "Радуга", "Золото", "Лёд");
+        num("Vignette", "Сила", 5, 1, 10, 1);
+        mode("Trajectories", "Лук и трезубец", 0, onOff);
+        mode("Trajectories", "Метка падения", 0, onOff);
+        mode("Weather", "Погода", 1, "Ясно", "Дождь", "Гроза");
+        num("Zoom", "FOV зума", 30, 30, 70, 5);
+        num("Custom Hand", "Скорость (x0.1)", 15, 4, 30, 1);
+
+        // HUD
+        mode("Watermark", "Размер", 0, "Малый", "Средний");
         mode("Watermark", "Ник", 0, onOff);
         mode("Watermark", "Пинг", 0, onOff);
         mode("Watermark", "FPS", 0, onOff);
@@ -113,71 +229,74 @@ public class Config {
         mode("Keystrokes", "Размер", 0, "Малый", "Средний");
         mode("Keystrokes", "Мышь", 0, onOff);
         mode("Keystrokes", "Пробел", 0, onOff);
-        mode("Keystrokes", "Сторона", 0, "Слева", "Справа");
 
+        mode("Armor HUD", "Показ", 0, "Число", "Проценты");
+        mode("Potion HUD", "Стиль", 0, "Панель", "Список");
+        mode("Cooldowns HUD", "Предметы", 1, "Все", "Только именные");
+        mode("Item Counter", "Предмет", 0, "Тотемы", "Золотые яблоки", "Чар. яблоки", "Жемчуг", "Кристаллы", "Опыт");
         num("Snowfall", "Плотность", 40, 10, 120, 10);
 
+        // Бой
         mode("Damage Indicators", "Цвет", 0, "Красный", "Белый", "Золото", "Тема");
-
         mode("Custom Crosshair", "Стиль", 0, "Крест", "Точка", "Круг");
         num("Custom Crosshair", "Размер", 5, 2, 12, 1);
         num("Custom Crosshair", "Зазор", 3, 0, 8, 1);
         mode("Custom Crosshair", "Цвет", 0, "Тема", "Белый", "Красный", "Зелёный", "Радуга");
 
-        mode("Armor HUD", "Сторона", 0, "Справа", "Слева");
-        mode("Armor HUD", "Показ", 0, "Число", "Проценты");
-
-        mode("Item Counter", "Предмет", 0, "Тотемы", "Золотые яблоки", "Чар. яблоки", "Жемчуг", "Кристаллы", "Опыт");
-
-        mode("Jump Circles", "Стиль", 0, "Круг", "Двойной", "Спираль", "Снежинка", "Звезда");
-        num("Jump Circles", "Размер", 4, 1, 8, 1);
-        mode("Jump Circles", "Цвет", 0, "Тема", "Белый", "Радуга", "Лёд", "Огонь", "Золото");
-
-        mode("Trails", "Стиль", 0, "Дым", "Искры", "Снежинки", "Сердца", "Огонь", "Радуга");
-        num("Trails", "Плотность", 3, 1, 6, 1);
-
-        mode("Hit Bubbles", "Стиль", 0, "Сфера", "Кольцо", "Звёзды", "Сердца");
-
-        mode("Particles", "Стиль", 0, "Снежинки", "Сердца", "Искры", "Огонь", "Магия", "Лепестки");
-        num("Particles", "Плотность", 2, 1, 6, 1);
-
-        mode("Kill Effects", "Стиль", 0, "Тотем", "Фейерверк", "Души", "Сердца");
-
-        num("Fireflies", "Плотность", 2, 1, 6, 1);
-        mode("Fireflies", "Цвет", 0, "Жёлтый", "Зелёный", "Голубой", "Тема");
-
-        mode("Target ESP", "Стиль", 0, "Кольцо", "Двойное", "Спираль");
-        mode("Target ESP", "Цвет", 0, "Тема", "Белый", "Красный", "Радуга");
-
+        // Косметика
         mode("China Hat", "Стиль", 0, "Классика", "Купол", "Двойная", "Звёздная");
         num("China Hat", "Размер", 6, 3, 12, 1);
         num("China Hat", "Высота", 4, 1, 8, 1);
         mode("China Hat", "Цвет", 0, "Тема", "Белый", "Красный", "Золото", "Радуга");
-
-        mode("Wings", "Стиль", 0, "Ангел", "Роза", "Дракон", "Ягуар", "Pulse", "Феникс");
+        mode("Wings", "Стиль", 0, WING_STYLES);
         num("Wings", "Скорость", 4, 1, 10, 1);
         num("Wings", "Размах", 8, 4, 14, 1);
         num("Wings", "Плотность", 3, 1, 5, 1);
-
-        mode("Head Cosmetic", "Стиль", 1, "Нимб", "Колпак Санты", "Корона", "Рожки", "Ушки", "Орбита звёзд");
-
+        mode("Head Cosmetic", "Стиль", 1, HEAD_STYLES);
+        mode("Back Sword", "Стиль", 0, SWORD_STYLES);
         mode("Companion", "Стиль", 0, "Огонёк", "Бабочка", "Звезда", "Дух");
         mode("Companion", "Цвет", 0, "Тема", "Белый", "Золото", "Лёд");
+        mode("Emotes", "Эмоция", 0, EMOTES);
 
-        mode("Atmosphere", "Режим", 0, "Зима", "Сакура", "Магия", "Пепел", "Светлячки");
-        num("Atmosphere", "Плотность", 5, 1, 10, 1);
-        num("Atmosphere", "Радиус", 12, 6, 20, 2);
-        mode("Atmosphere", "Снежный покров", 0, onOff);
-        mode("Atmosphere", "Следы", 0, onOff);
+        // Утилиты
+        mode("Auto Command", "Команды", 2, "/fix all", "Своя", "Обе");
+        num("Auto Command", "Интервал /fix all (сек)", 160, 10, 600, 1);
+        txt("Auto Command", "Команда", "/feed");
+        num("Auto Command", "Интервал своей (сек)", 125, 10, 600, 1);
+        mode("Markers", "Дистанция", 0, onOff);
+        mode("Markers", "Стрелки у края", 0, onOff);
+        mode("Chat Tweaks", "Время в чате", 0, onOff);
+        txt("Discord RPC", "Application ID", "");
+        txt("Discord RPC", "Строка", "Играет на {server}");
+        mode("Discord RPC", "Показывать сервер", 0, onOff);
 
-        mode("Weather", "Погода", 1, "Ясно", "Дождь", "Гроза");
+        // RW
+        num("RW Joiner", "Гриф", 54, 1, 60, 1);
+        txt("RW Joiner", "Команда", "grief {n}");
+        num("RW Joiner", "Задержка (сек)", 2, 1, 10, 1);
 
-        num("Zoom", "FOV зума", 30, 30, 70, 5);
+        mode("RW Helper", "Закрывать меню", 1, onOff);
+        mode("RW Helper", "Фильтр слов", 1, onOff);
+        mode("RW Helper", "Анти-удочка на спавне", 0, onOff);
+        mode("RW Helper", "Звук при упоминании ника", 1, onOff);
+        mode("RW Helper", "Таймер ловушки", 0, onOff);
+        num("RW Helper", "Время ловушки (сек)", 15, 5, 60, 1);
+        mode("RW Helper", "Радиус действия предметов", 0, onOff);
+        num("RW Helper", "Радиус (блоки)", 5, 1, 20, 1);
+        txt("RW Helper", "Свои запрещённые слова", "");
+
+        txt("Streamer Mode", "Ник", "Player");
+        mode("Streamer Mode", "Заменять в чате", 0, onOff);
+        mode("Streamer Mode", "Скрыть координаты", 0, onOff);
+        mode("Streamer Mode", "Скрыть сервер", 0, onOff);
     }
 
     private static class Data {
         public Map<String, Boolean> modules;
         public Map<String, Integer> values;
+        public Map<String, String> texts;
+        public Map<String, Integer> pos;
+        public List<Marker> markers;
         public int accent;
     }
 
@@ -199,17 +318,25 @@ public class Config {
         return val(module, setting) == 0;
     }
 
+    public static String text(String module, String setting) {
+        return TEXTS.getOrDefault(module + "." + setting, "");
+    }
+
     public static String opt(String module, String setting) {
         List<Def> list = DEFS.get(module);
         if (list != null) {
             for (Def d : list) {
-                if (d.name.equals(setting) && !d.numeric && d.options.length > 0) {
+                if (d.name.equals(setting) && !d.numeric && !d.text && d.options.length > 0) {
                     int i = Math.max(0, Math.min(d.options.length - 1, val(module, setting)));
                     return d.options[i];
                 }
             }
         }
         return "";
+    }
+
+    public static void setVal(String module, String setting, int v) {
+        VALUES.put(module + "." + setting, v);
     }
 
     public static void change(String module, Def d, int dir) {
@@ -247,6 +374,16 @@ public class Config {
                             if (VALUES.containsKey(k) && v != null) VALUES.put(k, v);
                         });
                     }
+                    if (d.texts != null) {
+                        d.texts.forEach((k, v) -> {
+                            if (TEXTS.containsKey(k) && v != null) TEXTS.put(k, v);
+                        });
+                    }
+                    if (d.pos != null) POS.putAll(d.pos);
+                    if (d.markers != null) {
+                        MARKERS.clear();
+                        MARKERS.addAll(d.markers);
+                    }
                     accentIndex = d.accent;
                 }
             }
@@ -260,6 +397,9 @@ public class Config {
             Data d = new Data();
             d.modules = MODULES;
             d.values = VALUES;
+            d.texts = TEXTS;
+            d.pos = POS;
+            d.markers = MARKERS;
             d.accent = accentIndex;
             Files.writeString(path(), GSON.toJson(d));
         } catch (Exception e) {

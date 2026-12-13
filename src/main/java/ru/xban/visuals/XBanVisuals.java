@@ -1,16 +1,20 @@
 package ru.xban.visuals;
 
+import com.mojang.brigadier.arguments.StringArgumentType;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
+import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.GameMenuScreen;
 import net.minecraft.client.gui.screen.TitleScreen;
@@ -21,6 +25,9 @@ import net.minecraft.client.util.InputUtil;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
 import net.minecraft.text.Text;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Identifier;
@@ -34,16 +41,15 @@ import java.util.concurrent.ThreadLocalRandom;
 
 public class XBanVisuals implements ClientModInitializer {
 
-    static final String VERSION = "2.0.0";
+    static final String VERSION = "3.0.0";
 
     // Категорию можно создать только один раз, иначе игра падает при запуске
     private static final KeyBinding.Category CATEGORY =
             KeyBinding.Category.create(Identifier.of("xvisuals", "main"));
 
-    private KeyBinding menuKey;
-    private KeyBinding zoomKey;
+    private KeyBinding menuKey, zoomKey, emoteKey;
 
-    // состояние, которым пользуются Hud и Fx
+    // состояние, которым пользуются Hud, Fx и Overlay
     final Deque<Long> leftClicks = new ArrayDeque<>();
     final Deque<Long> rightClicks = new ArrayDeque<>();
     boolean prevLeft, prevRight;
@@ -55,9 +61,15 @@ public class XBanVisuals implements ClientModInitializer {
     boolean prevGround = true;
     final List<double[]> damagePopups = new ArrayList<>(); // {урон, время, смещение}
 
+    LivingEntity espTarget;
+    long espUntil = 0;
+    int espFlash = 0;
+    int emoteStart = -1000;
+
     private LivingEntity trackedTarget;
     private float trackedHealth = 0;
     private boolean deathHandled = false;
+    private float espHealth = 0;
 
     private int tickCount = 0;
     private boolean fullbrightApplied = false;
@@ -67,6 +79,8 @@ public class XBanVisuals implements ClientModInitializer {
     private boolean zooming = false;
     private int savedFov = 70;
     private boolean prevRawKey = false;
+    private double handAcc = 0;
+    private boolean deathRecorded = false;
 
     private final Fx fx = new Fx(this);
 
@@ -76,15 +90,31 @@ public class XBanVisuals implements ClientModInitializer {
 
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             fx.reset();
+            Overlay.CRUMBS.clear();
+            Rw.onJoin(client);
             if (!welcomedOnce) welcomeTicks = 120;
         });
 
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
             for (String name : new String[]{"xvisuals", "xv"}) {
-                dispatcher.register(ClientCommandManager.literal(name).executes(ctx -> {
-                    openMenuNext = true;
-                    return 1;
-                }));
+                dispatcher.register(ClientCommandManager.literal(name)
+                        .executes(ctx -> {
+                            openMenuNext = true;
+                            return 1;
+                        })
+                        .then(ClientCommandManager.literal("mark")
+                                .then(ClientCommandManager.argument("name", StringArgumentType.greedyString())
+                                        .executes(ctx -> {
+                                            MinecraftClient c = MinecraftClient.getInstance();
+                                            if (c.player != null) {
+                                                String nm = StringArgumentType.getString(ctx, "name");
+                                                Config.MARKERS.add(new Config.Marker(nm, c.player.getBlockX(), c.player.getBlockY(),
+                                                        c.player.getBlockZ(), 0xFF7B1D));
+                                                Config.save();
+                                                c.player.sendMessage(Text.literal("§d[xVisuals] §fМетка «" + nm + "» создана."), false);
+                                            }
+                                            return 1;
+                                        }))));
             }
         });
 
@@ -92,6 +122,8 @@ public class XBanVisuals implements ClientModInitializer {
                 "key.xvisuals.menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_CONTROL, CATEGORY));
         zoomKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.xvisuals.zoom", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_Z, CATEGORY));
+        emoteKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "key.xvisuals.emote", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_B, CATEGORY));
 
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
             if (!world.isClient()) return ActionResult.PASS;
@@ -99,6 +131,8 @@ public class XBanVisuals implements ClientModInitializer {
             if (entity instanceof LivingEntity le) {
                 lastTarget = le;
                 lastTargetTime = now;
+                espTarget = le;
+                espUntil = now + Config.val("Target ESP", "Время, сек") * 1000L;
             }
             combo++;
             lastHitTime = now;
@@ -106,6 +140,17 @@ public class XBanVisuals implements ClientModInitializer {
             if (Config.on("Hit Bubbles")) fx.hit(entity);
             return ActionResult.PASS;
         });
+
+        UseItemCallback.EVENT.register((player, world, hand) -> {
+            if (!world.isClient()) return ActionResult.PASS;
+            ItemStack st = player.getStackInHand(hand);
+            if (st.isOf(Items.FISHING_ROD) && Rw.blockRod(MinecraftClient.getInstance())) return ActionResult.FAIL;
+            Rw.onUse(st);
+            return ActionResult.PASS;
+        });
+
+        ClientReceiveMessageEvents.MODIFY_GAME.register((message, overlay) -> Rw.modifyMessage(message, overlay));
+        ClientSendMessageEvents.ALLOW_CHAT.register(message -> Rw.allowChat(message));
 
         // Кнопка «xVisuals» и зелёная надпись-индикатор на главном экране и в меню паузы (Esc)
         ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
@@ -144,7 +189,7 @@ public class XBanVisuals implements ClientModInitializer {
         } else if (welcomeTicks == 0 && client.player != null) {
             welcomeTicks = -1;
             welcomedOnce = true;
-            client.player.sendMessage(Text.literal("§d[xVisuals] §fзагружен. Меню: §bRight Ctrl §f(или команда §b/xvisuals§f, или кнопка §bxVisuals§f в меню Esc), зум: §bZ§f."), false);
+            client.player.sendMessage(Text.literal("§d[xVisuals] §fзагружен. Меню: §bRight Ctrl §f(или §b/xvisuals§f, или кнопка в меню Esc). Зум: §bZ§f, эмоция: §bB§f. HUD можно двигать мышкой при открытом чате."), false);
             client.player.sendMessage(Text.literal("§dxVisuals §fзагружен • меню: §bRight Ctrl"), true);
         }
 
@@ -160,10 +205,15 @@ public class XBanVisuals implements ClientModInitializer {
         prevRawKey = rawKey;
 
         ClientPlayerEntity player = client.player;
+        Discord.tick(client, tickCount);
         if (player == null || client.world == null) return;
 
         tickCount++;
         long now = System.currentTimeMillis();
+
+        while (emoteKey.wasPressed()) {
+            if (Config.on("Emotes") && client.currentScreen == null) emoteStart = tickCount;
+        }
 
         // CPS
         boolean left = client.options.attackKey.isPressed();
@@ -211,6 +261,44 @@ public class XBanVisuals implements ClientModInitializer {
             client.world.setThunderGradient(w == 2 ? 1f : 0f);
         }
 
+        // Custom Hand: скорость анимации взмаха (только визуально)
+        if (Config.on("Custom Hand") && player.handSwinging) {
+            handAcc += Config.val("Custom Hand", "Скорость (x0.1)") / 10.0 - 1.0;
+            while (handAcc >= 1.0) {
+                player.handSwingTicks++;
+                handAcc -= 1.0;
+            }
+            while (handAcc <= -1.0) {
+                if (player.handSwingTicks > 0) player.handSwingTicks--;
+                handAcc += 1.0;
+            }
+        }
+
+        // Target ESP: достаточно навести прицел на игрока — цель держится N секунд
+        if (Config.on("Target ESP") && client.targetedEntity instanceof PlayerEntity pe && pe != player) {
+            espTarget = pe;
+            espUntil = now + Config.val("Target ESP", "Время, сек") * 1000L;
+        }
+        if (espTarget != null) {
+            float hp = espTarget.getHealth();
+            if (hp < espHealth - 0.05f) espFlash = tickCount + 10;
+            espHealth = hp;
+        }
+
+        // Метка смерти
+        if (player.getHealth() <= 0f) {
+            if (!deathRecorded && Config.on("Death Marker")) {
+                Config.MARKERS.removeIf(m -> "Смерть".equals(m.name));
+                Config.MARKERS.add(new Config.Marker("Смерть", player.getBlockX(), player.getBlockY(), player.getBlockZ(), 0xFF3B3B));
+                Config.save();
+            }
+            deathRecorded = true;
+        } else {
+            deathRecorded = false;
+        }
+
+        if (Config.on("Breadcrumbs")) Overlay.recordCrumbs(player, now);
+        Rw.tick(client, player, tickCount);
         trackTarget(client, now);
         fx.tick(client, player, now, tickCount);
     }

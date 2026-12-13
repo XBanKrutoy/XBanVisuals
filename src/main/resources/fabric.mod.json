@@ -3,7 +3,7 @@
   "id": "xvisuals",
   "version": "${version}",
   "name": "xVisuals",
-  "description": "HUD, эффекты, косметика и атмосфера с новогодним меню. Меню: Right Ctrl или кнопка в меню Esc. Зум: Z.",
+  "description": "HUD, эффекты, косметика, метки, авто-команды и RW-функции. Меню: Right Ctrl или кнопка в меню Esc.",
   "authors": [
     "XBan"
   ],

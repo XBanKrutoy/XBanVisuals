@@ -16,10 +16,15 @@ import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.screen.DeathScreen;
+import net.minecraft.client.gui.screen.DisconnectedScreen;
 import net.minecraft.client.gui.screen.GameMenuScreen;
 import net.minecraft.client.gui.screen.TitleScreen;
+import net.minecraft.client.gui.screen.multiplayer.ConnectScreen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.client.network.ServerAddress;
+import net.minecraft.client.network.ServerInfo;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.entity.LivingEntity;
@@ -41,19 +46,21 @@ import java.util.concurrent.ThreadLocalRandom;
 
 public class XBanVisuals implements ClientModInitializer {
 
-    static final String VERSION = "3.0.0";
+    static final String VERSION = "4.0.0";
 
     // Категорию можно создать только один раз, иначе игра падает при запуске
     private static final KeyBinding.Category CATEGORY =
             KeyBinding.Category.create(Identifier.of("xvisuals", "main"));
 
-    private KeyBinding menuKey, zoomKey, emoteKey;
+    KeyBinding menuKey, zoomKey;
+    final KeyBinding[] quickKeys = new KeyBinding[3];
 
     // состояние, которым пользуются Hud, Fx и Overlay
     final Deque<Long> leftClicks = new ArrayDeque<>();
     final Deque<Long> rightClicks = new ArrayDeque<>();
     boolean prevLeft, prevRight;
     int combo = 0;
+    int kills = 0;
     long lastHitTime = 0;
     double lastReach = 0;
     LivingEntity lastTarget;
@@ -80,18 +87,26 @@ public class XBanVisuals implements ClientModInitializer {
     private int savedFov = 70;
     private boolean prevRawKey = false;
     private double handAcc = 0;
-    private boolean deathRecorded = false;
+
+    private ServerInfo lastServer;
+    private long reconnectAt = 0;
+    private int reconnectTries = 0;
+    private boolean bgActive = false;
+    private int savedMaxFps = 120;
 
     private final Fx fx = new Fx(this);
 
     @Override
     public void onInitializeClient() {
         Config.load();
+        Cosmetics3D.register();
 
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             fx.reset();
             Overlay.CRUMBS.clear();
             Rw.onJoin(client);
+            reconnectTries = 0;
+            reconnectAt = 0;
             if (!welcomedOnce) welcomeTicks = 120;
         });
 
@@ -102,6 +117,14 @@ public class XBanVisuals implements ClientModInitializer {
                             openMenuNext = true;
                             return 1;
                         })
+                        .then(ClientCommandManager.literal("copy").executes(ctx -> {
+                            MinecraftClient c = MinecraftClient.getInstance();
+                            if (c.player != null) {
+                                c.keyboard.setClipboard(c.player.getBlockX() + " " + c.player.getBlockY() + " " + c.player.getBlockZ());
+                                c.player.sendMessage(Text.literal("§d[xVisuals] §fКоординаты скопированы."), false);
+                            }
+                            return 1;
+                        }))
                         .then(ClientCommandManager.literal("mark")
                                 .then(ClientCommandManager.argument("name", StringArgumentType.greedyString())
                                         .executes(ctx -> {
@@ -122,8 +145,10 @@ public class XBanVisuals implements ClientModInitializer {
                 "key.xvisuals.menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_CONTROL, CATEGORY));
         zoomKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.xvisuals.zoom", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_Z, CATEGORY));
-        emoteKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-                "key.xvisuals.emote", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_B, CATEGORY));
+        for (int i = 0; i < 3; i++) {
+            quickKeys[i] = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                    "key.xvisuals.quick" + (i + 1), InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, CATEGORY));
+        }
 
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
             if (!world.isClient()) return ActionResult.PASS;
@@ -149,6 +174,7 @@ public class XBanVisuals implements ClientModInitializer {
             return ActionResult.PASS;
         });
 
+        ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) -> Rw.allowGame(message, overlay));
         ClientReceiveMessageEvents.MODIFY_GAME.register((message, overlay) -> Rw.modifyMessage(message, overlay));
         ClientSendMessageEvents.ALLOW_CHAT.register(message -> Rw.allowChat(message));
 
@@ -180,6 +206,12 @@ public class XBanVisuals implements ClientModInitializer {
     }
 
     private void onTick(MinecraftClient client) {
+        // Главное меню xVisuals вместо стандартного
+        if (Config.on("Custom Main Menu") && client.world == null && client.currentScreen != null
+                && client.currentScreen.getClass() == TitleScreen.class) {
+            client.setScreen(new XTitleScreen());
+        }
+
         if (openMenuNext && client.currentScreen == null && client.player != null) {
             openMenuNext = false;
             client.setScreen(new MenuScreen());
@@ -189,7 +221,7 @@ public class XBanVisuals implements ClientModInitializer {
         } else if (welcomeTicks == 0 && client.player != null) {
             welcomeTicks = -1;
             welcomedOnce = true;
-            client.player.sendMessage(Text.literal("§d[xVisuals] §fзагружен. Меню: §bRight Ctrl §f(или §b/xvisuals§f, или кнопка в меню Esc). Зум: §bZ§f, эмоция: §bB§f. HUD можно двигать мышкой при открытом чате."), false);
+            client.player.sendMessage(Text.literal("§d[xVisuals] §fзагружен. Меню: §bRight Ctrl §f(или §b/xvisuals§f, или кнопка в меню Esc). Зум: §bZ§f. HUD можно двигать мышкой при открытом чате."), false);
             client.player.sendMessage(Text.literal("§dxVisuals §fзагружен • меню: §bRight Ctrl"), true);
         }
 
@@ -206,13 +238,18 @@ public class XBanVisuals implements ClientModInitializer {
 
         ClientPlayerEntity player = client.player;
         Discord.tick(client, tickCount);
+        utilities(client);
         if (player == null || client.world == null) return;
 
         tickCount++;
         long now = System.currentTimeMillis();
 
-        while (emoteKey.wasPressed()) {
-            if (Config.on("Emotes") && client.currentScreen == null) emoteStart = tickCount;
+        for (int i = 0; i < 3; i++) {
+            while (quickKeys[i].wasPressed()) {
+                if (Config.on("Quick Commands") && client.currentScreen == null) {
+                    Rw.sendCommand(client, Config.text("Quick Commands", "Команда " + (i + 1)));
+                }
+            }
         }
 
         // CPS
@@ -228,6 +265,7 @@ public class XBanVisuals implements ClientModInitializer {
         while (!rightClicks.isEmpty() && now - rightClicks.peekFirst() > 1000) rightClicks.pollFirst();
 
         if (player.hurtTime > 0 || now - lastHitTime > 3000) combo = 0;
+        if (player.getHealth() <= 0f) kills = 0;
 
         // Fullbright
         if (Config.on("Fullbright")) {
@@ -254,11 +292,10 @@ public class XBanVisuals implements ClientModInitializer {
             zooming = false;
         }
 
-        // Погода (только у тебя на экране)
-        if (Config.on("Weather")) {
-            int w = Config.val("Weather", "Погода");
-            client.world.setRainGradient(w == 0 ? 0f : 1f);
-            client.world.setThunderGradient(w == 2 ? 1f : 0f);
+        // Toggle Sprint
+        if (Config.on("Toggle Sprint") && client.currentScreen == null
+                && (Config.val("Toggle Sprint", "Режим") == 0 || client.options.forwardKey.isPressed())) {
+            client.options.sprintKey.setPressed(true);
         }
 
         // Custom Hand: скорость анимации взмаха (только визуально)
@@ -285,22 +322,49 @@ public class XBanVisuals implements ClientModInitializer {
             espHealth = hp;
         }
 
-        // Метка смерти
-        if (player.getHealth() <= 0f) {
-            if (!deathRecorded && Config.on("Death Marker")) {
-                Config.MARKERS.removeIf(m -> "Смерть".equals(m.name));
-                Config.MARKERS.add(new Config.Marker("Смерть", player.getBlockX(), player.getBlockY(), player.getBlockZ(), 0xFF3B3B));
-                Config.save();
-            }
-            deathRecorded = true;
-        } else {
-            deathRecorded = false;
-        }
-
         if (Config.on("Breadcrumbs")) Overlay.recordCrumbs(player, now);
         Rw.tick(client, player, tickCount);
         trackTarget(client, now);
         fx.tick(client, player, now, tickCount);
+    }
+
+    /** Утилиты, которым не нужен игрок: автореконнект, автореспавн, FPS в фоне. */
+    private void utilities(MinecraftClient client) {
+        if (client.getCurrentServerEntry() != null) lastServer = client.getCurrentServerEntry();
+
+        // Auto Respawn
+        if (Config.on("Auto Respawn") && client.player != null && client.currentScreen instanceof DeathScreen) {
+            client.player.requestRespawn();
+        }
+
+        // Auto Reconnect
+        if (Config.on("Auto Reconnect") && lastServer != null && client.world == null
+                && client.currentScreen instanceof DisconnectedScreen) {
+            long now = System.currentTimeMillis();
+            int[] delays = {3, 5, 10, 30};
+            if (reconnectAt == 0) reconnectAt = now + delays[Math.max(0, Math.min(3, Config.val("Auto Reconnect", "Задержка")))] * 1000L;
+            if (now >= reconnectAt && reconnectTries < Config.val("Auto Reconnect", "Попыток")) {
+                reconnectTries++;
+                reconnectAt = 0;
+                ConnectScreen.connect(client.currentScreen, client, ServerAddress.parse(lastServer.address), lastServer, false, null);
+            }
+        }
+
+        // FPS в фоне
+        if (Config.on("Background FPS")) {
+            boolean focused = client.isWindowFocused();
+            if (!focused && !bgActive) {
+                savedMaxFps = client.options.getMaxFps().getValue();
+                client.options.getMaxFps().setValue(Config.val("Background FPS", "FPS в фоне"));
+                bgActive = true;
+            } else if (focused && bgActive) {
+                client.options.getMaxFps().setValue(savedMaxFps);
+                bgActive = false;
+            }
+        } else if (bgActive) {
+            client.options.getMaxFps().setValue(savedMaxFps);
+            bgActive = false;
+        }
     }
 
     private void trackTarget(MinecraftClient client, long now) {
@@ -321,8 +385,9 @@ public class XBanVisuals implements ClientModInitializer {
 
         if (!lastTarget.isAlive() && !deathHandled) {
             deathHandled = true;
-            if (Config.on("Kill Effects") && now - lastTargetTime < 6000) {
-                fx.killBurst(client, lastTarget);
+            if (now - lastTargetTime < 6000) {
+                kills++;
+                if (Config.on("Kill Effects")) fx.killBurst(client, lastTarget);
             }
         }
     }

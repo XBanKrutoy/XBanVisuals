@@ -1,6 +1,8 @@
 {
   "key.xvisuals.menu": "xVisuals menu",
   "key.xvisuals.zoom": "Zoom (hold)",
-  "key.xvisuals.emote": "Emote",
+  "key.xvisuals.quick1": "Quick command 1",
+  "key.xvisuals.quick2": "Quick command 2",
+  "key.xvisuals.quick3": "Quick command 3",
   "key.category.xvisuals.main": "xVisuals"
 }

@@ -101,18 +101,13 @@ final class Fx {
         double hs = Math.sqrt(v.x * v.x + v.z * v.z);
 
         jump(c, p, v);
-        if (on("Trails") && hs > 0.03) trail(c, p, t);
-        if (on("Particles")) aura(c, p, t);
-        if (on("Fireflies")) fireflies(c, p, t);
         if (third) {
-            if (on("China Hat")) chinaHat(c, p, t);
-            if (on("Wings")) wings(c, p, t, p.isOnGround());
-            if (on("Head Cosmetic")) head(c, p, t);
-            if (on("Back Sword")) sword(c, p, t);
+            if (on("China Hat") && Config.val("China Hat", "Тип") == 1) chinaHat(c, p, t);
+            if (on("Wings") && Config.val("Wings", "Тип") == 1) wings(c, p, t, p.isOnGround());
+            if (on("Head Cosmetic") && (Config.val("Head Cosmetic", "Тип") == 1 || Config.val("Head Cosmetic", "Стиль") == 5)) head(c, p, t);
+            if (on("Back Sword") && Config.val("Back Sword", "Тип") == 1) sword(c, p, t);
         }
-        if (on("Companion")) companion(c, p, t);
         if (on("Target ESP")) targetEsp(c, now, t);
-        if (on("Emotes")) emote(c, p, t);
         itemRadius(c, p, t);
         atmosphere(c, p, t);
     }

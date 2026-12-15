@@ -115,19 +115,14 @@ public class Config {
     static {
         // ---- Визуал
         mod("Jump Circles", true);
-        mod("Trails", false);
         mod("Hit Bubbles", true);
-        mod("Particles", false);
         mod("Kill Effects", true);
-        mod("Fireflies", false);
         mod("Target ESP", true);
         mod("Atmosphere", false);
-        mod("Weather", false);
         mod("Fullbright", false);
         mod("Zoom", true);
         mod("Custom Hand", false);
         mod("Breadcrumbs", false);
-        mod("Vignette", false);
         mod("Trajectories", false);
         // ---- HUD
         mod("Watermark", true);
@@ -143,7 +138,6 @@ public class Config {
         mod("Modules List", false);
         mod("Health HUD", false);
         mod("System Info", false);
-        mod("Snowfall", true);
         // ---- Бой
         mod("CPS Counter", true);
         mod("Combo Counter", true);
@@ -156,13 +150,25 @@ public class Config {
         mod("Wings", false);
         mod("Head Cosmetic", false);
         mod("Back Sword", false);
-        mod("Companion", false);
-        mod("Emotes", true);
         // ---- Утилиты
         mod("Auto Command", false);
         mod("Markers", true);
-        mod("Death Marker", true);
         mod("Chat Tweaks", false);
+        mod("Custom Main Menu", true);
+        mod("Auto Reconnect", false);
+        mod("Auto Respawn", false);
+        mod("Toggle Sprint", false);
+        mod("Background FPS", false);
+        mod("Quick Commands", false);
+        mod("Hit Marker", true);
+        mod("Kill Counter", false);
+        mod("Low HP Alert", false);
+        mod("Hurt Flash", false);
+        mod("Speedometer", false);
+        mod("FPS Graph", false);
+        mod("Server Info", false);
+        mod("Hotkeys HUD", false);
+        mod("Durability Alert", false);
         mod("Discord RPC", false);
         // ---- RW
         mod("RW Joiner", false);
@@ -176,18 +182,12 @@ public class Config {
         num("Jump Circles", "Размер", 4, 1, 8, 1);
         mode("Jump Circles", "Цвет", 0, "Тема", "Белый", "Радуга", "Лёд", "Огонь", "Золото");
 
-        mode("Trails", "Стиль", 0, "Дым", "Искры", "Снежинки", "Сердца", "Огонь", "Радуга", "Ноты");
-        num("Trails", "Плотность", 3, 1, 6, 1);
 
         mode("Hit Bubbles", "Стиль", 0, "Сфера", "Кольцо", "Звёзды", "Сердца", "Тотем");
 
-        mode("Particles", "Стиль", 0, "Снежинки", "Сердца", "Искры", "Огонь", "Магия", "Лепестки", "Ноты");
-        num("Particles", "Плотность", 2, 1, 6, 1);
 
         mode("Kill Effects", "Стиль", 0, "Тотем", "Фейерверк", "Души", "Сердца");
 
-        num("Fireflies", "Плотность", 2, 1, 6, 1);
-        mode("Fireflies", "Цвет", 0, "Жёлтый", "Зелёный", "Голубой", "Тема");
 
         mode("Target ESP", "Режим", 2, "Кольцо", "Кубики", "Кристаллы", "Глитч", "Кометы", "Печать");
         num("Target ESP", "Количество", 14, 4, 40, 1);
@@ -208,15 +208,14 @@ public class Config {
 
         num("Breadcrumbs", "Секунд", 45, 10, 120, 5);
         mode("Breadcrumbs", "Цвет", 0, "Тема", "Белый", "Радуга", "Золото", "Лёд");
-        num("Vignette", "Сила", 5, 1, 10, 1);
         mode("Trajectories", "Лук и трезубец", 0, onOff);
         mode("Trajectories", "Метка падения", 0, onOff);
-        mode("Weather", "Погода", 1, "Ясно", "Дождь", "Гроза");
         num("Zoom", "FOV зума", 30, 30, 70, 5);
         num("Custom Hand", "Скорость (x0.1)", 15, 4, 30, 1);
 
         // HUD
         mode("Watermark", "Размер", 0, "Малый", "Средний");
+        mode("Watermark", "Название", 0, onOff);
         mode("Watermark", "Ник", 0, onOff);
         mode("Watermark", "Пинг", 0, onOff);
         mode("Watermark", "FPS", 0, onOff);
@@ -234,7 +233,6 @@ public class Config {
         mode("Potion HUD", "Стиль", 0, "Панель", "Список");
         mode("Cooldowns HUD", "Предметы", 1, "Все", "Только именные");
         mode("Item Counter", "Предмет", 0, "Тотемы", "Золотые яблоки", "Чар. яблоки", "Жемчуг", "Кристаллы", "Опыт");
-        num("Snowfall", "Плотность", 40, 10, 120, 10);
 
         // Бой
         mode("Damage Indicators", "Цвет", 0, "Красный", "Белый", "Золото", "Тема");
@@ -244,19 +242,20 @@ public class Config {
         mode("Custom Crosshair", "Цвет", 0, "Тема", "Белый", "Красный", "Зелёный", "Радуга");
 
         // Косметика
+        mode("China Hat", "Тип", 0, "3D модель", "Частицы");
         mode("China Hat", "Стиль", 0, "Классика", "Купол", "Двойная", "Звёздная");
         num("China Hat", "Размер", 6, 3, 12, 1);
         num("China Hat", "Высота", 4, 1, 8, 1);
         mode("China Hat", "Цвет", 0, "Тема", "Белый", "Красный", "Золото", "Радуга");
+        mode("Wings", "Тип", 0, "3D модель", "Частицы");
         mode("Wings", "Стиль", 0, WING_STYLES);
         num("Wings", "Скорость", 4, 1, 10, 1);
         num("Wings", "Размах", 8, 4, 14, 1);
         num("Wings", "Плотность", 3, 1, 5, 1);
+        mode("Head Cosmetic", "Тип", 0, "3D модель", "Частицы");
         mode("Head Cosmetic", "Стиль", 1, HEAD_STYLES);
+        mode("Back Sword", "Тип", 0, "3D модель", "Частицы");
         mode("Back Sword", "Стиль", 0, SWORD_STYLES);
-        mode("Companion", "Стиль", 0, "Огонёк", "Бабочка", "Звезда", "Дух");
-        mode("Companion", "Цвет", 0, "Тема", "Белый", "Золото", "Лёд");
-        mode("Emotes", "Эмоция", 0, EMOTES);
 
         // Утилиты
         mode("Auto Command", "Команды", 2, "/fix all", "Своя", "Обе");
@@ -266,6 +265,22 @@ public class Config {
         mode("Markers", "Дистанция", 0, onOff);
         mode("Markers", "Стрелки у края", 0, onOff);
         mode("Chat Tweaks", "Время в чате", 0, onOff);
+        mode("Chat Tweaks", "Подсвечивать мой ник", 0, onOff);
+        mode("Auto Reconnect", "Задержка", 1, "3 сек", "5 сек", "10 сек", "30 сек");
+        num("Auto Reconnect", "Попыток", 10, 1, 50, 1);
+        mode("Toggle Sprint", "Режим", 0, "Всегда бежать", "Только вперёд");
+        num("Background FPS", "FPS в фоне", 15, 5, 60, 5);
+        txt("Quick Commands", "Команда 1", "/hub");
+        txt("Quick Commands", "Команда 2", "/home");
+        txt("Quick Commands", "Команда 3", "/spawn");
+        mode("Hit Marker", "Стиль", 0, "Крест", "Кольцо", "Точки");
+        mode("Hit Marker", "Цвет", 2, "Тема", "Белый", "Красный", "Золото", "Радуга");
+        num("Low HP Alert", "Порог HP", 6, 2, 12, 1);
+        mode("Hurt Flash", "Цвет", 0, "Красный", "Белый", "Тема");
+        num("Hurt Flash", "Сила", 5, 1, 10, 1);
+        mode("Speedometer", "Единицы", 0, "блок/с", "км/ч");
+        num("FPS Graph", "Ширина", 60, 30, 120, 10);
+        mode("Durability Alert", "Порог", 1, "10%", "20%", "30%");
         txt("Discord RPC", "Application ID", "");
         txt("Discord RPC", "Строка", "Играет на {server}");
         mode("Discord RPC", "Показывать сервер", 0, onOff);
@@ -278,6 +293,8 @@ public class Config {
         mode("RW Helper", "Закрывать меню", 1, onOff);
         mode("RW Helper", "Фильтр слов", 1, onOff);
         mode("RW Helper", "Анти-удочка на спавне", 0, onOff);
+        mode("RW Helper", "Скрывать рекламу в чате", 1, onOff);
+        mode("RW Helper", "Подсвечивать ник в чате", 1, onOff);
         mode("RW Helper", "Звук при упоминании ника", 1, onOff);
         mode("RW Helper", "Таймер ловушки", 0, onOff);
         num("RW Helper", "Время ловушки (сек)", 15, 5, 60, 1);
@@ -383,6 +400,7 @@ public class Config {
                     if (d.markers != null) {
                         MARKERS.clear();
                         MARKERS.addAll(d.markers);
+                        MARKERS.removeIf(mk -> "Смерть".equals(mk.name));
                     }
                     accentIndex = d.accent;
                 }

@@ -182,6 +182,30 @@ final class Rw {
         return out;
     }
 
+    static boolean allowGame(Text msg, boolean overlay) {
+        if (overlay || !Config.on("RW Helper") || !Config.flag("RW Helper", "Скрывать рекламу в чате")) return true;
+        String low = msg.getString().toLowerCase(Locale.ROOT);
+        return !(LINK.matcher(low).find() && !low.contains("reallyworld"));
+    }
+
+    private static Text highlight(Text t, String nick) {
+        MutableText out = Text.empty();
+        String low = nick.toLowerCase(Locale.ROOT);
+        t.visit((style, str) -> {
+            String ls = str.toLowerCase(Locale.ROOT);
+            int from = 0;
+            int idx;
+            while ((idx = ls.indexOf(low, from)) >= 0) {
+                if (idx > from) out.append(Text.literal(str.substring(from, idx)).setStyle(style));
+                out.append(Text.literal(str.substring(idx, idx + nick.length())).setStyle(style.withColor(Formatting.YELLOW).withBold(true)));
+                from = idx + nick.length();
+            }
+            if (from < str.length()) out.append(Text.literal(str.substring(from)).setStyle(style));
+            return Optional.empty();
+        }, Style.EMPTY);
+        return out;
+    }
+
     static Text modifyMessage(Text msg, boolean overlay) {
         Text out = msg;
         String real = realNick;
@@ -194,6 +218,11 @@ final class Rw {
         if (!real.isEmpty() && Config.on("Streamer Mode") && Config.flag("Streamer Mode", "Заменять в чате")) {
             String fake = Config.text("Streamer Mode", "Ник");
             if (!fake.isBlank()) out = replaceText(out, real, fake);
+        }
+        boolean hl = (Config.on("RW Helper") && Config.flag("RW Helper", "Подсвечивать ник в чате"))
+                || (Config.on("Chat Tweaks") && Config.flag("Chat Tweaks", "Подсвечивать мой ник"));
+        if (!overlay && hl && !real.isEmpty() && out.getString().toLowerCase(Locale.ROOT).contains(real.toLowerCase(Locale.ROOT))) {
+            out = highlight(out, real);
         }
         if (!overlay && Config.on("Chat Tweaks") && Config.flag("Chat Tweaks", "Время в чате")) {
             out = Text.literal("[" + LocalTime.now().format(TIME) + "] ").formatted(Formatting.GRAY).append(out);

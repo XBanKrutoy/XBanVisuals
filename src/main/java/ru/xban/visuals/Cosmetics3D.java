@@ -80,7 +80,8 @@ final class Cosmetics3D {
     }
 
     private static ModelData newData() {
-        return new ModelData(new ModelPartData(List.of(), ModelTransform.NONE));
+        return new ModelData();
+
     }
 
     private static TexturedModelData fallback() {

@@ -1,5 +1,7 @@
 package ru.xban.visuals;
 
+import com.mojang.authlib.GameProfile;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
@@ -23,16 +25,21 @@ import net.minecraft.client.gui.screen.TitleScreen;
 import net.minecraft.client.gui.screen.multiplayer.ConnectScreen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.client.network.OtherClientPlayerEntity;
 import net.minecraft.client.network.ServerAddress;
 import net.minecraft.client.network.ServerInfo;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
+import net.minecraft.sound.SoundEvent;
+import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Identifier;
@@ -41,18 +48,21 @@ import org.lwjgl.glfw.GLFW;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 
 public class XBanVisuals implements ClientModInitializer {
 
-    static final String VERSION = "4.0.0";
+    static final String VERSION = "5.0.0";
 
     // Категорию можно создать только один раз, иначе игра падает при запуске
     private static final KeyBinding.Category CATEGORY =
             KeyBinding.Category.create(Identifier.of("xvisuals", "main"));
 
-    KeyBinding menuKey, zoomKey;
+    KeyBinding menuKey, zoomKey, freeLookKey;
     final KeyBinding[] quickKeys = new KeyBinding[3];
 
     // состояние, которым пользуются Hud, Fx и Overlay
@@ -94,6 +104,10 @@ public class XBanVisuals implements ClientModInitializer {
     private boolean bgActive = false;
     private int savedMaxFps = 120;
 
+    private OtherClientPlayerEntity fake;
+    private boolean flToggle = false;
+    private final Map<String, Boolean> prevBind = new HashMap<>();
+
     private final Fx fx = new Fx(this);
 
     @Override
@@ -103,6 +117,8 @@ public class XBanVisuals implements ClientModInitializer {
 
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             fx.reset();
+            fake = null;
+            Cosmetics3D.extraId = Integer.MIN_VALUE;
             Overlay.CRUMBS.clear();
             Rw.onJoin(client);
             reconnectTries = 0;
@@ -117,6 +133,21 @@ public class XBanVisuals implements ClientModInitializer {
                             openMenuNext = true;
                             return 1;
                         })
+                        .then(ClientCommandManager.literal("join")
+                                .executes(ctx -> {
+                                    Rw.joinNow(MinecraftClient.getInstance(), true);
+                                    return 1;
+                                })
+                                .then(ClientCommandManager.argument("n", IntegerArgumentType.integer(1, 60)).executes(ctx -> {
+                                    Config.setVal("RW Joiner", "Гриф", IntegerArgumentType.getInteger(ctx, "n"));
+                                    Config.save();
+                                    Rw.joinNow(MinecraftClient.getInstance(), true);
+                                    return 1;
+                                })))
+                        .then(ClientCommandManager.literal("fake").executes(ctx -> {
+                            Config.MODULES.put("Fake Player", !Config.on("Fake Player"));
+                            return 1;
+                        }))
                         .then(ClientCommandManager.literal("copy").executes(ctx -> {
                             MinecraftClient c = MinecraftClient.getInstance();
                             if (c.player != null) {
@@ -145,6 +176,8 @@ public class XBanVisuals implements ClientModInitializer {
                 "key.xvisuals.menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_CONTROL, CATEGORY));
         zoomKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.xvisuals.zoom", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_Z, CATEGORY));
+        freeLookKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "key.xvisuals.freelook", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, CATEGORY));
         for (int i = 0; i < 3; i++) {
             quickKeys[i] = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                     "key.xvisuals.quick" + (i + 1), InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, CATEGORY));
@@ -163,6 +196,7 @@ public class XBanVisuals implements ClientModInitializer {
             lastHitTime = now;
             lastReach = player.distanceTo(entity);
             if (Config.on("Hit Bubbles")) fx.hit(entity);
+            if (Config.on("Hit Sounds")) playHit(player, 1.0f);
             return ActionResult.PASS;
         });
 
@@ -239,7 +273,10 @@ public class XBanVisuals implements ClientModInitializer {
         ClientPlayerEntity player = client.player;
         Discord.tick(client, tickCount);
         utilities(client);
-        if (player == null || client.world == null) return;
+        if (player == null || client.world == null) {
+            FreeLook.active = false;
+            return;
+        }
 
         tickCount++;
         long now = System.currentTimeMillis();
@@ -291,6 +328,34 @@ public class XBanVisuals implements ClientModInitializer {
             client.options.getFov().setValue(savedFov);
             zooming = false;
         }
+
+        // Free Look: камера отдельно от направления игрока
+        if (Config.val("Free Look", "Режим") == 1) {
+            while (freeLookKey.wasPressed()) flToggle = !flToggle;
+        } else {
+            while (freeLookKey.wasPressed()) {
+                // сбрасываем счётчик нажатий
+            }
+            flToggle = false;
+        }
+        boolean flWant = Config.on("Free Look") && client.currentScreen == null
+                && (Config.val("Free Look", "Режим") == 1 ? flToggle : freeLookKey.isPressed());
+        if (flWant && !FreeLook.active) {
+            FreeLook.yaw = player.getYaw();
+            FreeLook.pitch = player.getPitch();
+        }
+        FreeLook.active = flWant;
+
+        // Клавиши-бинды модулей
+        long handle = client.getWindow().getHandle();
+        for (Map.Entry<String, Integer> e : Config.BINDS.entrySet()) {
+            boolean down = GLFW.glfwGetKey(handle, e.getValue()) == GLFW.GLFW_PRESS;
+            boolean prev = prevBind.getOrDefault(e.getKey(), false);
+            if (down && !prev && client.currentScreen == null) Config.MODULES.put(e.getKey(), !Config.on(e.getKey()));
+            prevBind.put(e.getKey(), down);
+        }
+
+        fakePlayer(client, player);
 
         // Toggle Sprint
         if (Config.on("Toggle Sprint") && client.currentScreen == null
@@ -388,6 +453,54 @@ public class XBanVisuals implements ClientModInitializer {
             if (now - lastTargetTime < 6000) {
                 kills++;
                 if (Config.on("Kill Effects")) fx.killBurst(client, lastTarget);
+                if (Config.on("Hit Sounds") && Config.flag("Hit Sounds", "Звук при убийстве") && client.player != null) {
+                    client.player.playSound(SoundEvents.ENTITY_PLAYER_LEVELUP, 1.0f, 1.5f);
+                }
+            }
+        }
+    }
+
+    private void playHit(PlayerEntity player, float mul) {
+        SoundEvent[] evs = {SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, SoundEvents.ENTITY_PLAYER_LEVELUP,
+                SoundEvents.ENTITY_ARROW_HIT_PLAYER, SoundEvents.ENTITY_PLAYER_ATTACK_CRIT};
+        SoundEvent ev = evs[Math.max(0, Math.min(evs.length - 1, Config.val("Hit Sounds", "Звук")))];
+        player.playSound(ev, Config.val("Hit Sounds", "Громкость") / 10f * mul, Config.val("Hit Sounds", "Тон (x0.1)") / 10f);
+    }
+
+    /** Fake Player: клиентская копия игрока (видна только тебе). */
+    private void fakePlayer(MinecraftClient c, ClientPlayerEntity p) {
+        boolean want = Config.on("Fake Player");
+        if (want && fake == null && c.world != null) {
+            try {
+                String name = Config.text("Fake Player", "Имя").isBlank() ? "Player" : Config.text("Fake Player", "Имя");
+                fake = new OtherClientPlayerEntity(c.world, new GameProfile(UUID.randomUUID(), name));
+                fake.setId(-8731);
+                fake.refreshPositionAndAngles(p.getX(), p.getY(), p.getZ(), p.getYaw(), p.getPitch());
+                c.world.addEntity(fake);
+                Cosmetics3D.extraId = -8731;
+            } catch (Throwable t) {
+                t.printStackTrace();
+                fake = null;
+                Config.MODULES.put("Fake Player", false);
+            }
+        } else if (!want && fake != null) {
+            try {
+                if (c.world != null) c.world.removeEntity(fake.getId(), Entity.RemovalReason.DISCARDED);
+            } catch (Throwable ignored) {
+            }
+            fake = null;
+            Cosmetics3D.extraId = Integer.MIN_VALUE;
+        }
+        if (fake != null && tickCount % 4 == 0) {
+            for (EquipmentSlot slot : EquipmentSlot.values()) {
+                try {
+                    fake.equipStack(slot, p.getEquippedStack(slot).copy());
+                } catch (Throwable ignored) {
+                }
+            }
+            if (Config.val("Fake Player", "Режим") == 1) {
+                fake.setYaw(p.getYaw());
+                fake.setPitch(p.getPitch());
             }
         }
     }

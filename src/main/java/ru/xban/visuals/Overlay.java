@@ -64,36 +64,80 @@ final class Overlay {
 
     // ------------------------------------------------------------- маркеры
 
+    private static void shape(DrawContext ctx, int shape, int x, int y, int size, int rgb) {
+        int dark = 0xFF101018;
+        switch (shape) {
+            case 1 -> {
+                Gfx.circle(ctx, x, y, size + 1, dark);
+                Gfx.circle(ctx, x, y, size, rgb);
+            }
+            case 2 -> {
+                ctx.fill(x - 1, y - size * 2, x + 1, y + 1, dark);
+                ctx.fill(x, y - size * 2, x + 1, y, rgb);
+                for (int i = 0; i < size; i++) ctx.fill(x + 1, y - size * 2 + i, x + 1 + (size * 2 - i * 2 > 0 ? size * 2 - i * 2 : 1), y - size * 2 + i + 1, rgb);
+            }
+            case 3 -> {
+                ctx.fill(x - 1, y - size - 1, x + 2, y + size + 2, dark);
+                ctx.fill(x - size - 1, y - 1, x + size + 2, y + 2, dark);
+                ctx.fill(x, y - size, x + 1, y + size + 1, rgb);
+                ctx.fill(x - size, y, x + size + 1, y + 1, rgb);
+                Gfx.circle(ctx, x, y, 1, 0xFFFFFFFF);
+            }
+            default -> {
+                for (int i = -size - 1; i <= size + 1; i++) {
+                    int w = size + 1 - Math.abs(i);
+                    ctx.fill(x - w, y + i, x + w + 1, y + i + 1, dark);
+                }
+                for (int i = -size; i <= size; i++) {
+                    int w = size - Math.abs(i);
+                    ctx.fill(x - w, y + i, x + w + 1, y + i + 1, rgb);
+                }
+            }
+        }
+    }
+
+    private static void arrow(DrawContext ctx, int cx, int cy, double ang, int size, int rgb) {
+        double tx = cx + Math.cos(ang) * size, ty = cy + Math.sin(ang) * size;
+        double lx = cx + Math.cos(ang + 2.5) * size * 0.8, ly = cy + Math.sin(ang + 2.5) * size * 0.8;
+        double rx = cx + Math.cos(ang - 2.5) * size * 0.8, ry = cy + Math.sin(ang - 2.5) * size * 0.8;
+        Gfx.line(ctx, (int) tx, (int) ty, (int) lx, (int) ly, rgb);
+        Gfx.line(ctx, (int) tx, (int) ty, (int) rx, (int) ry, rgb);
+        Gfx.line(ctx, (int) lx, (int) ly, (int) rx, (int) ry, rgb);
+        Gfx.circle(ctx, cx, cy, 1, rgb);
+    }
+
     static void markers(DrawContext ctx, TextRenderer tr, MinecraftClient c, ClientPlayerEntity p, int sw, int sh) {
         if (Config.MARKERS.isEmpty()) return;
         boolean dist = Config.flag("Markers", "Дистанция");
         boolean edge = Config.flag("Markers", "Стрелки у края");
+        int size = Config.val("Markers", "Размер");
+        int hideNear = Config.val("Markers", "Скрывать ближе (м)");
+        int limit = Config.val("Markers", "Лимит дистанции (м)");
         double[] o = new double[3];
         for (Config.Marker mk : Config.MARKERS) {
+            if (!mk.visible) continue;
             double d = Math.sqrt(p.squaredDistanceTo(mk.x + 0.5, mk.y + 0.5, mk.z + 0.5));
+            if (d < hideNear || (limit > 0 && d > limit)) continue;
             boolean front = project(c, p, mk.x + 0.5, mk.y + 1.0, mk.z + 0.5, sw, sh, o);
             int rgb = 0xFF000000 | (mk.color & 0xFFFFFF);
             int x = (int) o[0], y = (int) o[1];
             boolean onScreen = front && x > 8 && x < sw - 8 && y > 8 && y < sh - 8;
             if (onScreen) {
-                // луч-указатель и значок
-                Gfx.circle(ctx, x, y, 4, 0xFF101018);
-                Gfx.circle(ctx, x, y, 3, rgb);
+                shape(ctx, mk.shape, x, y, size, rgb);
                 String label = mk.name + (dist ? "  " + (int) d + "м" : "");
                 int w = tr.getWidth(label);
-                Gfx.pill(ctx, x - w / 2 - 5, y - 20, w + 10, 13, 0xC0101018);
-                ctx.drawTextWithShadow(tr, label, x - w / 2, y - 18, rgb);
+                int ly = y - size * 2 - 16;
+                Gfx.pill(ctx, x - w / 2 - 5, ly, w + 10, 13, 0xC0101018);
+                ctx.drawTextWithShadow(tr, label, x - w / 2, ly + 3, rgb);
             } else if (edge) {
-                int ex = Math.max(10, Math.min(sw - 10, x));
-                int ey = Math.max(10, Math.min(sh - 10, y));
-                if (!front) {
-                    ex = Math.max(10, Math.min(sw - 10, (int) o[0]));
-                    ey = sh - 14;
-                }
-                Gfx.circle(ctx, ex, ey, 4, 0xFF101018);
-                Gfx.circle(ctx, ex, ey, 3, rgb);
+                double ang = Math.atan2(front ? y - sh / 2.0 : -(y - sh / 2.0), front ? x - sw / 2.0 : -(x - sw / 2.0));
+                double rx = sw / 2.0 - 16, ry = sh / 2.0 - 16;
+                double k = Math.min(rx / Math.max(1e-3, Math.abs(Math.cos(ang))), ry / Math.max(1e-3, Math.abs(Math.sin(ang))));
+                int ex = (int) (sw / 2.0 + Math.cos(ang) * k), ey = (int) (sh / 2.0 + Math.sin(ang) * k);
+                arrow(ctx, ex, ey, ang, 7, rgb);
                 String label = dist ? (int) d + "м" : mk.name;
-                ctx.drawTextWithShadow(tr, label, Math.min(sw - tr.getWidth(label) - 2, Math.max(2, ex - tr.getWidth(label) / 2)), ey < sh / 2 ? ey + 7 : ey - 14, rgb);
+                int lw = tr.getWidth(label);
+                ctx.drawTextWithShadow(tr, label, Math.max(2, Math.min(sw - lw - 2, ex - lw / 2)), ey < sh / 2 ? ey + 9 : ey - 16, rgb);
             }
         }
     }

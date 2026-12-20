@@ -109,6 +109,7 @@ final class Fx {
         }
         if (on("Target ESP")) targetEsp(c, now, t);
         itemRadius(c, p, t);
+        markerBeams(c, p, t);
         atmosphere(c, p, t);
     }
 
@@ -739,6 +740,21 @@ final class Fx {
         }
     }
 
+    // ------------------------------------------------------- лучи меток
+
+    private void markerBeams(MinecraftClient c, ClientPlayerEntity p, int t) {
+        if (!on("Markers") || !Config.flag("Markers", "Лучи из частиц") || t % 4 != 0) return;
+        for (Config.Marker mk : Config.MARKERS) {
+            if (!mk.visible) continue;
+            double dx = mk.x + 0.5 - p.getX(), dz = mk.z + 0.5 - p.getZ();
+            if (dx * dx + dz * dz > 80 * 80) continue;
+            for (int i = 0; i < 6; i++) {
+                spark(c, ParticleTypes.END_ROD, mk.x + 0.5 + sym(0.1), mk.y + 1 + rnd().nextDouble() * 24, mk.z + 0.5 + sym(0.1), 0, 0.01, 0);
+            }
+            dust(c, mk.color, 1.0f, mk.x + 0.5, mk.y + 1.2, mk.z + 0.5);
+        }
+    }
+
     // ---------------------------------------------------- RW: item radius
 
     private void itemRadius(MinecraftClient c, ClientPlayerEntity p, int t) {
@@ -866,6 +882,23 @@ final class Fx {
         }
 
         boolean winter = mode == 0 || mode == 1;
+        if (winter) {
+            boolean third = !c.options.getPerspective().isFirstPerson();
+            if (third && Config.flag("Atmosphere", "Пар изо рта") && t % 36 == 0) {
+                double yaw = Math.toRadians(p.getYaw()), pit = Math.toRadians(p.getPitch());
+                double lx = -Math.sin(yaw) * Math.cos(pit), ly = -Math.sin(pit), lz = Math.cos(yaw) * Math.cos(pit);
+                for (int i = 0; i < 3; i++) {
+                    spark(c, ParticleTypes.CLOUD, px + lx * 0.35, p.getEyeY() - 0.12 + ly * 0.35, pz + lz * 0.35,
+                            lx * 0.04 + sym(0.004), 0.012, lz * 0.04 + sym(0.004));
+                }
+            }
+            Vec3d vv = p.getVelocity();
+            if (Config.flag("Atmosphere", "Снег из-под ног") && p.isOnGround() && vv.x * vv.x + vv.z * vv.z > 0.002 && t % 3 == 0) {
+                for (int i = 0; i < 3; i++) {
+                    spark(c, ParticleTypes.SNOWFLAKE, px + sym(0.2), py + 0.1, pz + sym(0.2), sym(0.03), 0.04, sym(0.03));
+                }
+            }
+        }
         boolean cover = winter && Config.flag("Atmosphere", "Снежный покров");
         if (cover && !snowFailed) {
             try {

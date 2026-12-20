@@ -1,0 +1,15 @@
+{
+  "required": false,
+  "package": "ru.xban.visuals.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "EntityMixin",
+    "CameraMixin",
+    "GameRendererMixin",
+    "InGameOverlayMixin",
+    "InGameHudMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

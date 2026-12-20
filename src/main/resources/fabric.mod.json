@@ -20,5 +20,8 @@
     "java": ">=21",
     "fabric-api": "*"
   },
-  "icon": "assets/xvisuals/icon.png"
+  "icon": "assets/xvisuals/icon.png",
+  "mixins": [
+    "xvisuals.mixins.json"
+  ]
 }

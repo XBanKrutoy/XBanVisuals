@@ -16,6 +16,8 @@ import net.minecraft.util.Formatting;
 
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.regex.Pattern;
@@ -25,9 +27,14 @@ final class Rw {
     static long trapEnd = 0;
     static String realNick = "";
 
-    private static int joinWait = -1;
+    // RW Joiner
+    private static int joinTicks = 0;      // сколько ещё тиков следим за заходом
+    private static int nextCheck = 0;
     private static int attempts = 0;
     private static long lastSent = 0;
+    private static boolean joinerWasOn = false;
+    private static boolean manual = false;
+
     private static int closeMenuTicks = 0;
     private static long nextFix = 0, nextCustom = 0;
 
@@ -66,42 +73,103 @@ final class Rw {
         return t.contains("ГРИФ") || t.contains("GRIEF");
     }
 
-    // ------------------------------------------------------------ события
+    private static void say(MinecraftClient c, String msg) {
+        if (c.player != null && Config.flag("RW Joiner", "Сообщения")) {
+            c.player.sendMessage(Text.literal("§d[xVisuals] §fRW Joiner: " + msg), false);
+        }
+    }
+
+    // ------------------------------------------------------------ RW Joiner
+
+    private static boolean joinerApplicable(MinecraftClient c) {
+        return !Config.flag("RW Joiner", "Только ReallyWorld") || onRw(c);
+    }
+
+    private static List<String> commandVariants() {
+        List<String> v = new ArrayList<>();
+        String custom = Config.text("RW Joiner", "Команда").trim();
+        if (!custom.isEmpty()) v.add(custom);
+        if (Config.flag("RW Joiner", "Автоподбор команды") || custom.isEmpty()) {
+            for (String s : new String[]{"grief {n}", "server grief{n}", "gr {n}", "g {n}", "join grief{n}"}) {
+                if (!v.contains(s)) v.add(s);
+            }
+        }
+        return v;
+    }
+
+    private static String commandFor(int attempt) {
+        List<String> v = commandVariants();
+        String tpl = v.get(attempt % v.size());
+        return tpl.replace("{n}", String.valueOf(Config.val("RW Joiner", "Гриф")));
+    }
+
+    /** Запускает слежение за заходом на гриф (после входа/выброса в хаб, при включении функции или по команде). */
+    static void joinNow(MinecraftClient c, boolean immediately) {
+        manual = !Config.on("RW Joiner");
+        joinTicks = 900;
+        attempts = 0;
+        lastSent = 0;
+        nextCheck = immediately ? 0 : Math.max(1, Config.val("RW Joiner", "Задержка (сек)")) * 20;
+    }
 
     static void onJoin(MinecraftClient c) {
         if (c.player != null) realNick = c.player.getName().getString();
-        if (!onRw(c)) return;
-        if (Config.on("RW Joiner")) joinWait = Math.max(1, Config.val("RW Joiner", "Задержка (сек)")) * 20;
         closeMenuTicks = 100;
+        if (Config.on("RW Joiner") && joinerApplicable(c)) joinNow(c, false);
     }
+
+    private static void evaluateJoin(MinecraftClient c) {
+        String title = sidebarTitle(c);
+        long now = System.currentTimeMillis();
+        if (titleIsGrief(title)) {
+            if (attempts > 0) say(c, "вы на гриферском сервере ✓");
+            joinTicks = 0;
+            attempts = 0;
+            return;
+        }
+        if (title.isEmpty() && attempts >= 1 && now - lastSent > 8000) {
+            joinTicks = 0; // табло скрыто — считаем, что зашли
+            return;
+        }
+        if (now - lastSent < 3500) {
+            nextCheck = 20;
+            return;
+        }
+        if (attempts >= 8) {
+            say(c, "не получилось зайти. Проверь команду в настройках (она сейчас: /" + commandFor(attempts - 1) + ")");
+            joinTicks = 0;
+            return;
+        }
+        String cmd = commandFor(attempts);
+        say(c, "пробую /" + cmd);
+        sendCommand(c, cmd);
+        attempts++;
+        lastSent = now;
+        nextCheck = 80;
+    }
+
+    // ---------------------------------------------------------------- тик
 
     static void tick(MinecraftClient c, ClientPlayerEntity p, int t) {
         if (realNick.isEmpty()) realNick = p.getName().getString();
         boolean rw = onRw(c);
 
-        // RW Joiner: после попадания в хаб заходим на выбранный гриф
-        if (rw && Config.on("RW Joiner")) {
-            if (joinWait > 0) {
-                joinWait--;
-            } else if (joinWait == 0) {
-                String title = sidebarTitle(c);
-                long now = System.currentTimeMillis();
-                if (titleIsGrief(title)) {
-                    joinWait = -1;
-                    attempts = 0;
-                } else if (title.isEmpty() && now - lastSent < 25000) {
-                    joinWait = -1;
-                } else if (attempts >= 4) {
-                    joinWait = -1;
-                } else {
-                    sendCommand(c, joinCommand());
-                    attempts++;
-                    lastSent = now;
-                    joinWait = 100;
-                }
+        if ((Config.on("RW Joiner") || manual) && joinerApplicable(c)) {
+            if (Config.on("RW Joiner") && !joinerWasOn) {
+                joinerWasOn = true;
+                joinNow(c, false);
+            }
+            if (joinTicks > 0) {
+                joinTicks--;
+                if (nextCheck > 0) nextCheck--;
+                else evaluateJoin(c);
+            } else {
+                manual = false;
             }
         } else {
-            joinWait = -1;
+            joinerWasOn = false;
+            joinTicks = 0;
+            manual = false;
         }
 
         // RW Helper: закрывать меню сервера сразу после входа
@@ -134,10 +202,6 @@ final class Rw {
             nextFix = 0;
             nextCustom = 0;
         }
-    }
-
-    private static String joinCommand() {
-        return Config.text("RW Joiner", "Команда").replace("{n}", String.valueOf(Config.val("RW Joiner", "Гриф")));
     }
 
     static void sendCommand(MinecraftClient c, String cmd) {

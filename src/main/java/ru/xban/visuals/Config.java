@@ -63,6 +63,8 @@ public class Config {
         public String name;
         public int x, y, z;
         public int color;
+        public int shape = 0;
+        public boolean visible = true;
 
         public Marker() {
         }
@@ -82,6 +84,7 @@ public class Config {
     public static final Map<String, Integer> POS = new LinkedHashMap<>();
     public static final Map<String, List<Def>> DEFS = new LinkedHashMap<>();
     public static final List<Marker> MARKERS = new ArrayList<>();
+    public static final Map<String, Integer> BINDS = new LinkedHashMap<>();
 
     public static final int[] ACCENTS = {0xFF9B5CFF, 0xFF4CD98A, 0xFF5CC8FF, 0xFFFF4D6A, 0xFFFFC24C, 0xFFFF7ACC};
     public static int accentIndex = 0;
@@ -122,6 +125,8 @@ public class Config {
         mod("Fullbright", false);
         mod("Zoom", true);
         mod("Custom Hand", false);
+        mod("Free Look", true);
+        mod("Render Tweaks", false);
         mod("Breadcrumbs", false);
         mod("Trajectories", false);
         // ---- HUD
@@ -150,8 +155,12 @@ public class Config {
         mod("Wings", false);
         mod("Head Cosmetic", false);
         mod("Back Sword", false);
+        mod("Cape", false);
+        mod("Tail", false);
         // ---- Утилиты
         mod("Auto Command", false);
+        mod("Hit Sounds", false);
+        mod("Fake Player", false);
         mod("Markers", true);
         mod("Chat Tweaks", false);
         mod("Custom Main Menu", true);
@@ -205,6 +214,8 @@ public class Config {
         mode("Atmosphere", "Снежный покров", 0, onOff);
         mode("Atmosphere", "Следы", 0, onOff);
         mode("Atmosphere", "Иней по краям", 0, onOff);
+        mode("Atmosphere", "Пар изо рта", 0, onOff);
+        mode("Atmosphere", "Снег из-под ног", 0, onOff);
 
         num("Breadcrumbs", "Секунд", 45, 10, 120, 5);
         mode("Breadcrumbs", "Цвет", 0, "Тема", "Белый", "Радуга", "Золото", "Лёд");
@@ -212,6 +223,15 @@ public class Config {
         mode("Trajectories", "Метка падения", 0, onOff);
         num("Zoom", "FOV зума", 30, 30, 70, 5);
         num("Custom Hand", "Скорость (x0.1)", 15, 4, 30, 1);
+        mode("Free Look", "Режим", 0, "Удержание", "Переключение");
+        mode("Render Tweaks", "Тряска камеры", 0, onOff);
+        mode("Render Tweaks", "Огонь на экране", 0, onOff);
+        mode("Render Tweaks", "Вода под водой", 0, onOff);
+        mode("Render Tweaks", "Оверлей в блоке", 0, onOff);
+        mode("Render Tweaks", "Тошнота и портал", 0, onOff);
+        mode("Render Tweaks", "Тыква и ледяной снег", 0, onOff);
+        mode("Render Tweaks", "Виньетка границы мира", 0, onOff);
+        mode("Render Tweaks", "Анимация тотема", 1, onOff);
 
         // HUD
         mode("Watermark", "Размер", 0, "Малый", "Средний");
@@ -247,15 +267,25 @@ public class Config {
         num("China Hat", "Размер", 6, 3, 12, 1);
         num("China Hat", "Высота", 4, 1, 8, 1);
         mode("China Hat", "Цвет", 0, "Тема", "Белый", "Красный", "Золото", "Радуга");
+        mode("China Hat", "Свечение", 1, onOff);
         mode("Wings", "Тип", 0, "3D модель", "Частицы");
         mode("Wings", "Стиль", 0, WING_STYLES);
         num("Wings", "Скорость", 4, 1, 10, 1);
         num("Wings", "Размах", 8, 4, 14, 1);
         num("Wings", "Плотность", 3, 1, 5, 1);
+        mode("Wings", "Цвет", 0, "Оригинал", "Тема", "Радуга", "Белый", "Золото", "Лёд");
+        mode("Wings", "Анимация", 0, "Взмахи", "Парение", "Статично");
+        mode("Wings", "Свечение", 1, onOff);
         mode("Head Cosmetic", "Тип", 0, "3D модель", "Частицы");
         mode("Head Cosmetic", "Стиль", 1, HEAD_STYLES);
+        mode("Head Cosmetic", "Свечение", 1, onOff);
         mode("Back Sword", "Тип", 0, "3D модель", "Частицы");
         mode("Back Sword", "Стиль", 0, SWORD_STYLES);
+        mode("Back Sword", "Свечение", 1, onOff);
+        mode("Cape", "Стиль", 0, "Королевский", "Ночь", "Лёд", "Огонь", "Pulse", "Радужный");
+        num("Cape", "Размер", 10, 6, 14, 1);
+        mode("Tail", "Стиль", 0, "Лиса", "Кошка", "Волк", "Дракон");
+        mode("Tail", "Анимация", 0, "Виляет", "Статично");
 
         // Утилиты
         mode("Auto Command", "Команды", 2, "/fix all", "Своя", "Обе");
@@ -264,6 +294,11 @@ public class Config {
         num("Auto Command", "Интервал своей (сек)", 125, 10, 600, 1);
         mode("Markers", "Дистанция", 0, onOff);
         mode("Markers", "Стрелки у края", 0, onOff);
+        mode("Markers", "Форма", 0, "Ромб", "Круг", "Флаг", "Звезда");
+        num("Markers", "Размер", 4, 2, 9, 1);
+        num("Markers", "Скрывать ближе (м)", 0, 0, 30, 1);
+        num("Markers", "Лимит дистанции (м)", 0, 0, 3000, 50);
+        mode("Markers", "Лучи из частиц", 1, onOff);
         mode("Chat Tweaks", "Время в чате", 0, onOff);
         mode("Chat Tweaks", "Подсвечивать мой ник", 0, onOff);
         mode("Auto Reconnect", "Задержка", 1, "3 сек", "5 сек", "10 сек", "30 сек");
@@ -273,6 +308,12 @@ public class Config {
         txt("Quick Commands", "Команда 1", "/hub");
         txt("Quick Commands", "Команда 2", "/home");
         txt("Quick Commands", "Команда 3", "/spawn");
+        mode("Hit Sounds", "Звук", 0, "Орб", "Level-up", "Стрела", "Крит");
+        num("Hit Sounds", "Громкость", 6, 1, 10, 1);
+        num("Hit Sounds", "Тон (x0.1)", 12, 5, 20, 1);
+        mode("Hit Sounds", "Звук при убийстве", 1, onOff);
+        txt("Fake Player", "Имя", "Player");
+        mode("Fake Player", "Режим", 0, "Стоит на месте", "Повторяет вас");
         mode("Hit Marker", "Стиль", 0, "Крест", "Кольцо", "Точки");
         mode("Hit Marker", "Цвет", 2, "Тема", "Белый", "Красный", "Золото", "Радуга");
         num("Low HP Alert", "Порог HP", 6, 2, 12, 1);
@@ -289,6 +330,9 @@ public class Config {
         num("RW Joiner", "Гриф", 54, 1, 60, 1);
         txt("RW Joiner", "Команда", "grief {n}");
         num("RW Joiner", "Задержка (сек)", 2, 1, 10, 1);
+        mode("RW Joiner", "Автоподбор команды", 0, onOff);
+        mode("RW Joiner", "Только ReallyWorld", 0, onOff);
+        mode("RW Joiner", "Сообщения", 0, onOff);
 
         mode("RW Helper", "Закрывать меню", 1, onOff);
         mode("RW Helper", "Фильтр слов", 1, onOff);
@@ -314,6 +358,7 @@ public class Config {
         public Map<String, String> texts;
         public Map<String, Integer> pos;
         public List<Marker> markers;
+        public Map<String, Integer> binds;
         public int accent;
     }
 
@@ -402,6 +447,12 @@ public class Config {
                         MARKERS.addAll(d.markers);
                         MARKERS.removeIf(mk -> "Смерть".equals(mk.name));
                     }
+                    if (d.binds != null) {
+                        BINDS.clear();
+                        d.binds.forEach((k, v) -> {
+                            if (MODULES.containsKey(k) && v != null && v > 0) BINDS.put(k, v);
+                        });
+                    }
                     accentIndex = d.accent;
                 }
             }
@@ -418,8 +469,36 @@ public class Config {
             d.texts = TEXTS;
             d.pos = POS;
             d.markers = MARKERS;
+            d.binds = BINDS;
             d.accent = accentIndex;
             Files.writeString(path(), GSON.toJson(d));
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    private static Path slotPath(int n) {
+        return FabricLoader.getInstance().getConfigDir().resolve("xvisuals-slot" + n + ".json");
+    }
+
+    public static boolean slotExists(int n) {
+        return Files.exists(slotPath(n));
+    }
+
+    public static void saveSlot(int n) {
+        try {
+            save();
+            Files.copy(path(), slotPath(n), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    public static void loadSlot(int n) {
+        try {
+            if (!slotExists(n)) return;
+            Files.copy(slotPath(n), path(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            load();
         } catch (Exception e) {
             e.printStackTrace();
         }

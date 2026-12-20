@@ -424,7 +424,22 @@ final class Hud {
         int bg = Gfx.lerpColor(0x15151B, acc & 0xFFFFFF, p * 0.9f);
         Gfx.round(ctx, x + inset, y + inset, w - 2 * inset, h - 2 * inset, Gfx.alpha(bg, (int) (0xB4 + p * 0x4A)));
         int tc = Gfx.lerpColor(0xCFCFDC, 0xFFFFFF, p);
-        ctx.drawTextWithShadow(tr, label, x + (w - tr.getWidth(label)) / 2, y + (h - 8) / 2 + inset, 0xFF000000 | tc);
+        int col = 0xFF000000 | tc;
+        if (label.indexOf('\n') >= 0) {
+            String[] parts = label.split("\n", 2);
+            scaledText(ctx, tr, parts[0], x + w / 2f, y + 2f + inset, 0.75f, col);
+            scaledText(ctx, tr, parts[1], x + w / 2f, y + 8.5f + inset, 0.7f, Gfx.alpha(Gfx.lerpColor(0x9A9AAA, 0xFFFFFF, p), 0xFF));
+        } else {
+            ctx.drawTextWithShadow(tr, label, x + (w - tr.getWidth(label)) / 2, y + (h - 8) / 2 + inset, col);
+        }
+    }
+
+    private static void scaledText(DrawContext ctx, TextRenderer tr, String s, float cx, float y, float sc, int color) {
+        ctx.getMatrices().pushMatrix();
+        ctx.getMatrices().translate(cx - tr.getWidth(s) * sc / 2f, y);
+        ctx.getMatrices().scale(sc, sc);
+        ctx.drawTextWithShadow(tr, s, 0, 0, color);
+        ctx.getMatrices().popMatrix();
     }
 
     private static void keystrokes(DrawContext ctx, TextRenderer tr, XBanVisuals m, int sw, int sh, int acc) {
@@ -447,8 +462,8 @@ final class Hud {
         int y1 = y0 + 2 * (k + g);
         if (mouse) {
             int bw = (width - g) / 2;
-            key(ctx, tr, "L", "ЛКМ " + m.leftClicks.size(), x0, y1, bw, k, c.options.attackKey.isPressed(), acc);
-            key(ctx, tr, "R", "ПКМ " + m.rightClicks.size(), x0 + bw + g, y1, bw, k, c.options.useKey.isPressed(), acc);
+            key(ctx, tr, "L", "ЛКМ\n" + m.leftClicks.size(), x0, y1, bw, k, c.options.attackKey.isPressed(), acc);
+            key(ctx, tr, "R", "ПКМ\n" + m.rightClicks.size(), x0 + bw + g, y1, bw, k, c.options.useKey.isPressed(), acc);
             y1 += k + g;
         }
         if (space) {
